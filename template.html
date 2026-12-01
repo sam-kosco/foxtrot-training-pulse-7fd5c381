@@ -606,6 +606,20 @@ const TERMGRP = ["Terminated","Retired","Deceased"];
 // A recorded return ALWAYS moves the badge here - never shown as active.
 const isTermRow = b => TERMGRP.includes(b[11]) || b[7] === "Termed"
   || b[7] === "Deactivated" || b[8] === "Yes";
+// An ACTIVE employee whose badge was closed as "Employee terminated" is a
+// CONTRADICTION, not a state, and it comes off this view (Sam, 2026-12-01).
+// It is the legacy bulk-close artifact: every row closed at process start
+// (2026-08-27 and 09-02) was stamped that ONE reason regardless of why, so
+// the pill accuses a working employee of having left.
+// It tests the REASON, not merely the status, because every OTHER reason an
+// active person's badge can carry is real and belongs on the ledger -
+// replaced, transferred, location closed, lost, a duplicate, a driving
+// licence filed here by mistake. That was 17 of the 19 active holders the
+// day this shipped, so blanket-hiding active employees would have deleted
+// all of it. "Unmatched" is left alone: with no employee record there is
+// nothing to contradict.
+const falseTermed = b => b[12] === "Employee terminated"
+  && b[11] !== "Unmatched" && !TERMGRP.includes(b[11]);
 const bfmt = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso);
   return m ? `${m[2]}/${m[3]}/${m[1].slice(2)}` : (iso ? esc(iso) : "&mdash;"); };
 
@@ -1002,7 +1016,11 @@ function renderBadges(){
   // named bucket, so the grouped Deactivated landing can file all of them
   const tkey = b => b[11] === "Unmatched" ? UNM : (b[9] || "(no location)");
   const scope = DATA.badges.filter(b => (bloc === ALL ? bInScope(b) : tkey(b) === bloc)
-    && hasNum(b) && (termed ? isTermRow(b) : !isTermRow(b)));
+    && hasNum(b) && !falseTermed(b) && (termed ? isTermRow(b) : !isTermRow(b)));
+  // Withheld, not silently dropped: no form can reopen a closed badge, so
+  // naming them in the note below is the only way they ever get corrected.
+  const withheld = DATA.badges.filter(b => (bloc === ALL ? bInScope(b) : tkey(b) === bloc)
+    && hasNum(b) && falseTermed(b));
   const n = st => scope.filter(b => b[7] === st).length;
   // a terminated employee's unreturned badge lives ONLY in the Unreturned
   // badges box (with its Deactivate action) - never in the table below
@@ -1208,7 +1226,13 @@ function renderBadges(){
       employee's unreturned badge appears only in the <b>Unreturned badges</b> box
       above (with its Deactivate action) until it is closed out. Legacy records
       were bulk-closed at process start with reason "Employee terminated"; their
-      prior return status was never recorded.</p>`
+      prior return status was never recorded.</p>` + (withheld.length
+      ? `<p><b>${withheld.length} badge${withheld.length === 1 ? "" : "s"} withheld
+        from this view:</b> the reason reads "Employee terminated" but the employee
+        is still active &mdash; a legacy bulk-close artifact, not a departure. Fix
+        the <b>Deactivation Reason</b> in Badges.csv and the badge rejoins the
+        ledger: ${withheld.map(b => `${esc(b[2])} (${esc(b[0])})`).join(", ")}.</p>`
+      : "")
     : `<p>Badge data as of <b>${esc(DATA.badgesAsof)}</b>.
       <b>Expiring</b> = within ${DATA.badgeSoonDays} days. Active employees, IDs, and
       where they're based come from <b>Current Employees.csv</b> (Definitive Lists);
