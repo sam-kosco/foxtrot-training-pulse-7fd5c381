@@ -1723,6 +1723,12 @@ function openRenew(bid){
       <span class="pill ${PILLC[b[7]] || "unknown"}">${esc(b[7])}</span></div>
     ${frow("New expiration date (MM/DD/YYYY)", `<input id="f-exp" placeholder="MM/DD/YYYY"
       inputmode="numeric" maxlength="10" autocomplete="off">`)}
+    ${frow("Badge number on the renewed badge", `<input id="f-newnum"
+      placeholder="re-enter even if unchanged" autocomplete="off">`)}
+    <div class="kv2" style="font-size:12.5px">Some airports issue a <b>new badge
+      number</b> on renewal (CAK, ORF, LIT, STL, BNA at least) &mdash; type the
+      number printed on the renewed badge. It is deliberately not pre-filled so
+      a changed number can't slip through.</div>
     <div class="ferr" id="f-err"></div>
     <div class="btnrow"><button class="btn ghost" id="f-cancel">Cancel</button>
       <button class="btn primary" id="f-save">Save renewal</button></div>`);
@@ -1731,9 +1737,20 @@ function openRenew(bid){
   $("#f-save").onclick = () => {
     const expIso = parseMDY($("#f-exp").value);
     if (!expIso) { $("#f-err").textContent = "Enter the new expiration date as MM/DD/YYYY."; return; }
+    // number re-entry is mandatory (not pre-filled): renewals at several
+    // airports issue a NEW number, and the old flow silently kept the stale
+    // one on file (CAK report, 2026-11-10)
+    const spec = DATA.badgeSpecs[b[9]];
+    const numOptional = !!(spec && spec[8]);
+    const newNum = $("#f-newnum").value.trim();
+    if (!newNum && !numOptional) {
+      $("#f-err").textContent = "Enter the badge number shown on the renewed "
+        + "badge — even if it is unchanged.";
+      return;
+    }
     submitAction({action: "renew", badgeId: b[0], employeeId: b[1], employeeName: b[2],
-      badgeNumber: b[4], location: b[9], newExpiration: expIso,
-      requestedAt: new Date().toISOString()});
+      badgeNumber: b[4], newBadgeNumber: newNum, location: b[9],
+      newExpiration: expIso, requestedAt: new Date().toISOString()});
   };
 }
 
