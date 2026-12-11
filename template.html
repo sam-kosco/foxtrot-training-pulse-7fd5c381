@@ -156,6 +156,56 @@ input.search:focus{outline:none;border-color:var(--orange)}
   .kpi{min-width:130px;padding:11px 14px;flex:1 1 40%}
   .kpi-val{font-size:21px}
 }
+/* ---- AA LMS tab (all selectors AA-namespaced to avoid clashing the
+   badge/training styles; the HTML <table> uses .altab, not the CSS-grid
+   .grid the rest of the page uses) ---- */
+.allede{color:var(--muted);font-size:13px;margin:0 0 16px}
+.alfineword{color:var(--bad)}
+.alkpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:860px){.alkpis{grid-template-columns:repeat(3,1fr)}}
+#view-aalms .card .hd .sub{color:#aebdd2;font-weight:600}
+.alfilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.alflabel{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.alcount{margin-left:auto;color:var(--muted);font-size:12.5px}
+.alstab{font:inherit;font-weight:700;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.alstab:hover{border-color:#c6cfdd}
+.alstab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.alstab .n{background:#eef1f5;color:#5d6b83;border-radius:999px;font-size:11px;font-weight:800;padding:0 7px;min-width:18px;text-align:center}
+.alstab.on .n{background:rgba(255,255,255,.22);color:#fff}
+.alseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.alseg button{font:inherit;font-weight:700;font-size:12.5px;border:none;background:none;color:var(--muted);padding:6px 14px;cursor:pointer}
+.alseg button.on{background:var(--navy);color:#fff}
+.alsearch{font:inherit;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-width:200px}
+.alsearch:focus{outline:none;border-color:var(--orange)}
+.altab{width:100%;border-collapse:collapse}
+.altab th{background:var(--navy);color:#fff;font-size:11.5px;font-weight:700;text-align:left;padding:8px 12px;white-space:nowrap;position:sticky;top:0;z-index:1}
+.altab td{padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line);vertical-align:middle}
+.altab tr:nth-child(even) td{background:var(--rowtint)}
+.alemp b{font-weight:700}.alemp small{display:block;color:var(--muted);font-size:11px}
+.alnum{font-variant-numeric:tabular-nums;white-space:nowrap}
+.alpill{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.alpill.ovd,.alpill.exp{background:#fbe3e1;color:#a02622}
+.alpill.ns{background:#eef1f5;color:#5d6b83}
+.alpill.ip{background:#e4eefb;color:#1e5aa8}
+.alpill.exps{background:#fdf1dc;color:#8a5a0a}
+.alcomp{font-weight:800;font-variant-numeric:tabular-nums}
+.alcomp.g{color:var(--good)}.alcomp.a{color:#b26a00}.alcomp.r{color:var(--bad)}
+.alcomp small{display:block;color:var(--muted);font-weight:600;font-size:10.5px}
+#view-aalms .note .alpill{vertical-align:middle}
+.alfine{background:#fdecec;border:1px solid #f3c7c7;border-left:5px solid #b4232b;border-radius:12px;margin-bottom:20px;overflow:hidden}
+.alfinehd{padding:13px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.alfinehd .t{font-size:16px;font-weight:800;color:#b4232b}
+.alfinehd .d{font-size:12.5px;color:#7a3b3b;font-weight:600}
+.alfinehd .ct{margin-left:auto;background:#b4232b;color:#fff;font-weight:800;font-size:12.5px;padding:4px 12px;border-radius:999px}
+.alfinelist{max-height:290px;overflow:auto;border-top:1px solid #f3c7c7;background:#fff}
+.alfrow{display:grid;grid-template-columns:165px 1fr 128px 110px;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid #f1e3e3;font-size:13px}
+.alfrow:last-child{border-bottom:0}
+.alfrow .w{font-weight:700}.alfrow .w small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.alfrow .a{color:#39404a}
+.alfrow .d{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.alfrow .d small{display:block;font-weight:700;font-size:11px}
+.alfrow .d.soon{color:#b4232b}.alfrow .d.later{color:#8a5a0a}
+@media(max-width:820px){.alfrow{grid-template-columns:1fr 100px}.alfrow .a,.alfrow .w small{display:none}}
 </style>
 
 <script>if(self!==top)document.documentElement.setAttribute("data-embedded","1")</script>
@@ -171,6 +221,7 @@ input.search:focus{outline:none;border-color:var(--orange)}
   <div class="tabs" role="tablist" aria-label="Page sections">
     <button class="tab on" id="tab-training" role="tab" aria-selected="true">Training Dashboard</button>
     <button class="tab" id="tab-badges" role="tab" aria-selected="false">Badge Tracker</button>
+    <button class="tab" id="tab-aalms" role="tab" aria-selected="false">AA LMS</button>
     <button class="tab" id="tab-ext" role="tab" aria-selected="false">External Credentials</button>
   </div>
 
@@ -251,6 +302,37 @@ input.search:focus{outline:none;border-color:var(--orange)}
   </div>
   <div class="note" id="bnote"></div>
 </div><!-- /view-badges -->
+
+<div id="view-aalms" style="display:none">
+  <h2>AA LMS Compliance <span class="sub">&middot; American Airlines cabin-appearance training</span></h2>
+  <p class="allede">Overdue and incomplete AA LMS assignments for our contractors with AA accounts, across the stations we staff.
+    <b class="alfineword">STL carries a noncompletion fine</b> &mdash; its courses coming due in the next two weeks are surfaced first.</p>
+  <div class="alkpis" id="al-kpis"></div>
+  <div id="al-finewrap"></div>
+  <div class="alfilters" id="al-locfilters"></div>
+  <div class="alfilters" style="margin-top:2px">
+    <span class="alflabel">Show</span>
+    <div class="alseg" id="al-seg" role="tablist" aria-label="Status filter"></div>
+    <input class="alsearch" id="al-search" type="search" placeholder="Search name or course&hellip;" aria-label="Search AA LMS">
+    <span class="alcount" id="al-count"></span>
+  </div>
+  <div class="card">
+    <div class="hd"><span id="al-tablehd">Open assignments</span><span class="sub" id="al-tablesub"></span></div>
+    <div class="vscroll" style="max-height:620px;overflow:auto">
+      <table class="altab"><thead><tr>
+        <th>Employee</th><th>Station</th><th>Course</th><th>Status</th><th>Due</th><th>Completion</th>
+      </tr></thead><tbody id="al-body"></tbody></table>
+    </div>
+    <div class="capnote" id="al-cap"></div>
+  </div>
+  <div class="note" id="al-note">
+    <b>What this shows.</b> Every AA LMS assignment that is not Complete, joined to our roster by AA ID so each line reads as the employee we know.
+    <b>Status</b> &mdash; <span class="alpill ovd">Overdue</span> past its due date (this overrides Not&nbsp;Started / In&nbsp;Progress once a course is late),
+    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due,
+    <span class="alpill exp">Expired</span> / <span class="alpill exps">Expiring Soon</span> a lapsed/lapsing completion.
+    <b>Completion</b> is that employee's own share of their AA courses complete; <b>Compliance</b> (top, and per station in the table header) is complete &divide; all assigned.
+  </div>
+</div><!-- /view-aalms -->
 
 <div id="view-ext" style="display:none">
   <h2 id="ec-title">External Credentials <span class="sub">&middot; Y numbers and other
@@ -359,6 +441,7 @@ try{
   if (s.loc === ALL || S_LOCS.includes(s.loc)) loc = s.loc ?? ALL;
   if (s.tab === "badges") tab = "badges";
   if (s.tab === "ext") tab = "ext";
+  if (s.tab === "aalms") tab = "aalms";
   if (s.bview === "termed") bview = "termed";
   if ((s.covLD === UNM && !BSCOPE)
       || DATA.coverage.some(c => c[0] === s.covLD && inBScope(c[0]))) covLD = s.covLD;
@@ -373,10 +456,13 @@ else if (H0 === "#termed" || H0 === "#deactivated") {
 }
 else if (H0 === "#credentials") { tab = "ext"; ecView = "cov"; }
 else if (H0 === "#credentials-deactivated") { tab = "ext"; ecView = "de"; }
+else if (H0 === "#aalms") tab = "aalms";
 else if (H0 === "#training") tab = "training";
 // External Credentials is admin-gated: fall back to the dashboard otherwise
 // (covers both the #credentials routes and a stale "ext" in saved state)
 if (tab === "ext" && !EC_ALLOWED) tab = "training";
+// AA LMS only exists when the build carried its source
+if (tab === "aalms" && !DATA.aaLms) tab = "training";
 if (DEEP) {   // never let a saved filter or the wrong sub-view hide the linked badge
   bq = "";
   // a badge outside the viewer's airports is not theirs to land on
@@ -1247,8 +1333,9 @@ function applyTab(){
   if (covLD && BSCOPE && (covLD === UNM || !inBScope(covLD))) covLD = null;
   $("#view-training").style.display = tab === "training" ? "" : "none";
   $("#view-badges").style.display = tab === "badges" ? "" : "none";
+  $("#view-aalms").style.display = tab === "aalms" ? "" : "none";
   $("#view-ext").style.display = tab === "ext" ? "" : "none";
-  ["training","badges","ext"].forEach(t => {
+  ["training","badges","aalms","ext"].forEach(t => {
     $("#tab-" + t).classList.toggle("on", tab === t);
     $("#tab-" + t).setAttribute("aria-selected", tab === t);
   });
@@ -2394,10 +2481,122 @@ function renderExtDeactivated(){
     deactivated here.</p>`;
 }
 
+/* ---------- AA LMS tab ----------
+   American Airlines cabin-appearance training for our contractors with AA
+   accounts. DATA.aaLms = {rows (non-complete only), people {aaid:[asg,cmp]},
+   stats {station:{t,c}}+ALL}. Overdue is a DISPLAY override: a Not Started /
+   In Progress course past its due date reads Overdue, computed against the
+   VIEWER's date so "days overdue" stays accurate between nightly rebuilds. */
+if (DATA.aaLms){
+  const AROWS = DATA.aaLms.rows, APEOPLE = DATA.aaLms.people, ASTATS = DATA.aaLms.stats;
+  const ASTATIONS = Object.keys(ASTATS).filter(k => k !== "ALL")
+    .sort((a, b) => ASTATS[b].t - ASTATS[a].t);        // busiest station first
+  let alStation = "ALL", alShow = "action", alQ = "";
+  const ATODAY = new Date(); ATODAY.setHours(0, 0, 0, 0);
+  const aday = d => d ? Math.round((new Date(d + "T00:00:00") - ATODAY) / 864e5) : null;
+  const adue = d => { if (!d) return ["&mdash;", ""]; const n = aday(d);
+    const [y, m, da] = d.split("-"); const s = m + "/" + da + "/" + y.slice(2);
+    if (n < 0) return [s, Math.abs(n) + " day" + (Math.abs(n) == 1 ? "" : "s") + " overdue"];
+    if (n === 0) return [s, "due today"]; return [s, "in " + n + " day" + (n == 1 ? "" : "s")]; };
+  const apct = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const apast = d => { const n = aday(d); return n != null && n < 0; };
+  // Overdue OVERRIDES Not Started / In Progress once a course is past due
+  const adstat = r => ((r.status === "Not Started" || r.status === "In Progress") && apast(r.due)) ? "Overdue" : r.status;
+  const aIsOpen = s => s === "Overdue" || s === "Not Started" || s === "In Progress";
+  const APCLS = {"Overdue": "ovd", "Not Started": "ns", "In Progress": "ip", "Expired": "exp", "Expiring Soon": "exps"};
+  const acounts = rs => { let o = 0, i = 0, l = 0; rs.forEach(r => { const s = adstat(r);
+    if (s === "Overdue") o++; else if (s === "Not Started" || s === "In Progress") i++;
+    else if (s === "Expired" || s === "Expiring Soon") l++; }); return {o, i, l}; };
+  const aInShow = r => { const s = adstat(r);
+    if (alShow === "all") return true;
+    if (alShow === "overdue") return s === "Overdue";
+    if (alShow === "inc") return s === "Not Started" || s === "In Progress";
+    if (alShow === "laps") return s === "Expired" || s === "Expiring Soon";
+    return aIsOpen(s); };
+  function alKpis(){
+    const a = ASTATS.ALL, comp = apct(a.c, a.t), cc = acounts(AROWS), ovr = apct(cc.o, a.t);
+    const ppl = new Set(AROWS.map(r => r.aaid)).size;
+    const stlOpen = AROWS.filter(r => r.loc === "STL" && aIsOpen(adstat(r)));
+    const stl14 = stlOpen.filter(r => { const n = aday(r.due); return n != null && n <= 14; }).length;
+    const k = [
+      ["Compliance", comp + "%", "pos", a.c + " of " + a.t + " courses complete"],
+      ["Overdue", cc.o, "neg", ovr + "% of all assigned"],
+      ["Incomplete", cc.i, "warn", "not started / in progress, not yet due"],
+      ["Lapsing", cc.l, (cc.l ? "warn" : "pos"), "expired or expiring soon"],
+      ["STL fine-risk", stlOpen.length, "neg", stl14 + " due within 14 days"],
+      ["People w/ gaps", ppl, "", "AA accounts with open courses"]];
+    $("#al-kpis").innerHTML = k.map(([l, v, c, s]) => `<div class="kpi"><div class="kpi-label">${esc(l)}</div>
+      <div class="kpi-val ${c}">${v}</div><div class="kpi-sub">${esc(s)}</div></div>`).join("");
+  }
+  function alFine(){
+    const stl = AROWS.filter(r => r.loc === "STL" && aIsOpen(adstat(r)))
+      .filter(r => { const n = aday(r.due); return n != null && n <= 14; })
+      .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+    const list = stl.map(r => { const [s, rel] = adue(r.due); const n = aday(r.due);
+      const kc = n != null && n < 7 ? "soon" : "later"; const ds = adstat(r);
+      return `<div class="alfrow"><div class="w">${esc(r.our || r.lms)}<small>${esc(r.dist || "STL")}</small></div>
+        <div class="a">${esc(r.act)}</div><div class="d ${kc}">${s}<small>${rel}</small></div>
+        <div><span class="alpill ${APCLS[ds]}">${esc(ds)}</span></div></div>`; }).join("");
+    $("#al-finewrap").innerHTML = `<div class="alfine">
+      <div class="alfinehd"><span class="t">&#9888;&nbsp; STL &mdash; fine risk</span>
+        <span class="d">incomplete STL courses bill us on the due date &mdash; clear these first</span>
+        <span class="ct">${stl.length} due &le;14 days${stl.length ? " &middot; soonest " + adue(stl[0].due)[0] : ""}</span></div>
+      <div class="alfinelist">${list || '<div style="padding:16px;color:#7a3b3b">Nothing due at STL in the next 14 days.</div>'}</div></div>`;
+  }
+  function alStationsBar(){
+    const mk = (code, label) => { const rs = code === "ALL" ? AROWS : AROWS.filter(r => r.loc === code);
+      const open = rs.filter(r => aIsOpen(adstat(r))).length;
+      return `<button class="alstab${alStation === code ? " on" : ""}" data-loc="${esc(code)}">${esc(label)}<span class="n">${open}</span></button>`; };
+    let h = mk("ALL", "All stations"); ASTATIONS.forEach(s => h += mk(s, s));
+    $("#al-locfilters").innerHTML = '<span class="alflabel">Station</span>' + h;
+    $("#al-locfilters").querySelectorAll(".alstab").forEach(b => b.onclick = () => { alStation = b.dataset.loc; alRender(); });
+  }
+  function alShowBar(){
+    const segs = [["action", "Overdue + Incomplete"], ["overdue", "Overdue"], ["inc", "Incomplete"], ["laps", "Lapsing"], ["all", "All open"]];
+    $("#al-seg").innerHTML = segs.map(([k, l]) => `<button class="${alShow === k ? "on" : ""}" data-seg="${k}">${l}</button>`).join("");
+    $("#al-seg").querySelectorAll("button").forEach(b => b.onclick = () => { alShow = b.dataset.seg; alRender(); });
+  }
+  const aComp = aaid => { const p = APEOPLE[aaid] || [0, 0]; const pct = apct(p[1], p[0]);
+    const c = pct >= 90 ? "g" : pct >= 70 ? "a" : "r";
+    return `<span class="alcomp ${c}">${pct}%<small>${p[1]}/${p[0]} done</small></span>`; };
+  function alTable(){
+    const ql = alQ.trim().toLowerCase();
+    let rows = AROWS.filter(r => (alStation === "ALL" || r.loc === alStation) && aInShow(r) &&
+      (!ql || ((r.our || "") + " " + (r.lms || "") + " " + (r.act || "") + " " + (r.code || "")).toLowerCase().includes(ql)));
+    const ord = {Overdue: 0, Expired: 1, "In Progress": 2, "Not Started": 3, "Expiring Soon": 4};
+    rows.sort((a, b) => { const ao = ord[adstat(a)] ?? 9, bo = ord[adstat(b)] ?? 9;
+      if (ao !== bo) return ao - bo; return (a.due || "9").localeCompare(b.due || "9"); });
+    $("#al-body").innerHTML = rows.map(r => { const [s, rel] = adue(r.due); const n = aday(r.due); const ds = adstat(r);
+      return `<tr>
+        <td class="alemp"><b>${esc(r.our || r.lms)}</b><small>${esc(r.dist || "")}${r.our && r.lms && r.our.toLowerCase() != r.lms.toLowerCase() ? " &middot; AA: " + esc(r.lms) : ""}</small></td>
+        <td>${esc(r.loc)}</td>
+        <td>${esc(r.act)}<br><small style="color:var(--muted)">${esc(r.code)}${r.atype === "Recommended" ? " &middot; recommended" : ""}</small></td>
+        <td><span class="alpill ${APCLS[ds]}">${esc(ds)}</span></td>
+        <td class="alnum">${s}<br><small style="color:${n != null && n < 0 ? "var(--bad)" : "var(--muted)"};font-weight:700">${rel}</small></td>
+        <td>${aComp(r.aaid)}</td></tr>`; }).join("")
+      || `<tr><td colspan="6" style="padding:18px;color:var(--muted)">No assignments match.</td></tr>`;
+    $("#al-count").textContent = rows.length + " assignment" + (rows.length == 1 ? "" : "s");
+    const st = ASTATS[alStation] || ASTATS.ALL; const comp = apct(st.c, st.t);
+    const cL = acounts(AROWS.filter(r => alStation === "ALL" || r.loc === alStation)); const ovr = apct(cL.o, st.t);
+    $("#al-tablehd").textContent = (alStation === "ALL" ? "All stations" : alStation) + " — " +
+      ({action: "overdue + incomplete", overdue: "overdue", inc: "incomplete", laps: "lapsing", all: "all open"}[alShow]);
+    $("#al-tablesub").innerHTML = `<b style="color:${comp >= 85 ? "#7fe3a8" : comp >= 70 ? "#f0c268" : "#f3a39b"}">${comp}% compliant</b> &middot; ${ovr}% overdue &middot; ${st.t} assigned &middot; ${rows.length} shown`;
+    $("#al-cap").innerHTML = "Joined to our roster by AA ID. Overdue overrides Not&nbsp;Started / In&nbsp;Progress once a course is past due. AA LMS data as of <b>" + esc(DATA.generated) + "</b>.";
+  }
+  window.alRender = function(){ alKpis(); alFine(); alStationsBar(); alShowBar(); alTable(); };
+  $("#al-search").addEventListener("input", e => { alQ = e.target.value; alTable(); });
+  $("#tab-aalms").addEventListener("click", () => {
+    tab = "aalms"; setHash("#aalms"); saveState(); applyTab(); alRender();
+  });
+} else {
+  $("#tab-aalms").style.display = "none";    // no AA LMS source in this build
+}
+
 $("#gen").textContent = DATA.asof;
 renderControls(); render();
 renderBadgeControls(); renderBadges();
 renderExtControls(); renderExt(); applyTab();
+if (DATA.aaLms) alRender();
 if (DEEP){
   const el = document.getElementById("bdg-" + DEEP);
   if (el) el.scrollIntoView({block: "center"});
@@ -2421,10 +2620,12 @@ window.addEventListener("hashchange", () => {
   else if (h0 === "#deactivated" || h0 === "#termed") { tab = "badges"; bview = "termed"; }
   else if (h0 === "#credentials") { tab = "ext"; ecView = "cov"; }
   else if (h0 === "#credentials-deactivated") { tab = "ext"; ecView = "de"; }
+  else if (h0 === "#aalms" && DATA.aaLms) { tab = "aalms"; }
   else if (h0 === "#training") { tab = "training"; }
   else return;                       // deep links etc. keep load-time behavior
   if (tab === "ext" && !EC_ALLOWED) { tab = "training"; setHash("#training"); }
   saveState(); applyTab();
+  if (tab === "aalms" && window.alRender) alRender();
   if (tab === "badges") renderBadges();
   if (tab === "ext") renderExt();
 });

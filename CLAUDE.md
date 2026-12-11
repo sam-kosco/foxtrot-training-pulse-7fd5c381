@@ -169,7 +169,7 @@ two top tabs — Training | Badges — with Active/Terminated sub-views inside B
   Manual CSV edits appear only if the editor appends a Notes line in the
   same format.
 
-## External Credentials (third tab)
+## External Credentials (fourth tab)
 
 Airport/authority-issued credentials that are NOT badges and never link to
 badges (Y numbers first; built to take more types - e.g. Respirator
@@ -211,6 +211,38 @@ Certification - as data only). Owner: Clara Lana.
   (credential alerts are computed as `extAlerts` but not yet added to
   `alertsFeed`).
 - Hash routes: `#credentials` (Coverage) and `#credentials-deactivated`.
+
+## AA LMS (third tab, 2026-12-11)
+
+American Airlines cabin-appearance LMS compliance for our contractors with AA
+accounts — overdue/incomplete assignments across the 10 AA stations we staff.
+The tab sits THIRD, between Badge Tracker and External Credentials (hash
+`#aalms`; platform navy tab `#training/aalms`; not gated — anyone with Training
+access sees it, unlike External Credentials).
+
+- **Sources:** `Power Flows/AA Cabin/{AA LMS Detail.csv, AA LMS Employee
+  Match.csv}`. `build_aa_lms()` reads the Detail (one row per person × course),
+  drops Complete rows, and joins to the Match (AA ID → our `Our_Name` /
+  `Labor_Dist`) so every line reads as the employee we know. `read_csv(...,
+  missing_ok=True)` → the whole tab is OPTIONAL: no source file ⇒ `DATA.aaLms`
+  is null, the tab hides itself, and the rest of the build is unaffected.
+- **`DATA.aaLms` shape:** `{rows, people, stats}`. `rows` = non-complete
+  assignments only (`{aaid, lms, our, dist, loc, code, act, status, due,
+  atype}`). `people` = `{aaid: [assigned, complete]}` for the per-person
+  Completion column. `stats` = `{station: {t, c}}` + `"ALL"` (total/complete
+  for the compliance %). Overdue vs incomplete is NOT split in the build.
+- **Overdue is a DISPLAY override, client-side:** a `Not Started` / `In
+  Progress` course past its due date reads **Overdue**, regardless of AA's own
+  Effective Status, computed against the VIEWER's date (`adstat`) so "N days
+  overdue" stays right between nightly rebuilds. KPIs (Overdue / Incomplete)
+  and the per-station overdue count recompute from `rows`; only compliance
+  (`c/t`) comes straight from `stats`.
+- **STL carries a noncompletion fine**, so a red "STL — fine risk" card tops
+  the page listing STL courses due within 14 days, soonest first. STL gets no
+  other special treatment (Sam, 2026-12-11). Simple per-station button filters,
+  an Overdue/Incomplete/Lapsing/All segmented filter, and search.
+- All markup/CSS is `al*`-namespaced (the HTML `<table class="altab">` avoids
+  the page's CSS-grid `.grid`); `alRender()` drives it.
 
 ## Local development
 

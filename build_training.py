@@ -55,6 +55,11 @@ SOURCES = {
     # compliance (Sam, 2026-08-27). The badge join treats them as
     # terminated too (their badges move to Deactivated and can alert).
     "earlyterm": r"Definitive Lists\Early Terminations.csv",
+    # AA LMS tab: American Airlines cabin-appearance training for our
+    # contractors with AA accounts (overdue/incomplete assignments), and the
+    # match from AA IDs to our roster so each line reads as our employee.
+    "aadetail": r"Power Flows\AA Cabin\AA LMS Detail.csv",
+    "aamatch": r"Power Flows\AA Cabin\AA LMS Employee Match.csv",
 }
 
 # Locations the pbix Management query filters out of Location Management.csv
@@ -126,6 +131,70 @@ def last_first_to_display(s):
         last, first = s.split(",", 1)
         return f"{first.strip()} {last.strip()}"
     return s.strip()
+
+
+def build_aa_lms():
+    """AA LMS compliance for the AA LMS tab — American Airlines cabin-appearance
+    training for our contractors with AA accounts, joined to our roster by AA ID
+    (Power Flows/AA Cabin/{AA LMS Detail, AA LMS Employee Match}.csv). Returns
+    {rows, people, stats} or None when the source isn't present.
+
+    `rows` are the NON-complete assignments only (the actionable set); `people`
+    is {AA ID: [assigned, complete]} for the per-person Completion column; `stats`
+    is {station: {t, c}} (+ "ALL") total/complete for the compliance %. Overdue vs
+    incomplete is NOT split here: the page recomputes it client-side, because an
+    assignment past its due date reads as Overdue regardless of AA's own label,
+    and "days overdue" should track the viewer's date, not the build date."""
+    det = read_csv("aadetail", missing_ok=True)
+    if not det:
+        return None
+    match = {(m.get("AAID", "") or "").strip(): m
+             for m in read_csv("aamatch", missing_ok=True)}
+
+    def niso(s):
+        s = (s or "").strip()
+        for f in ("%m/%d/%Y", "%m/%d/%y"):
+            try:
+                return datetime.strptime(s, f).date().isoformat()
+            except ValueError:
+                pass
+        return ""
+
+    def tc(s):   # AA names arrive ALL-CAPS / inconsistently cased
+        s = (s or "").strip()
+        return " ".join(w[:1].upper() + w[1:].lower() if w.isalpha() else w
+                        for w in s.split())
+
+    rows, people, stats = [], {}, {}
+    for r in det:
+        es = (r.get("Effective Status", "") or "").strip()
+        aaid = (r.get("AAID", "") or "").strip()
+        loc = (r.get("Location", "") or "").strip()
+        people.setdefault(aaid, [0, 0])[0] += 1
+        for key in (loc, "ALL"):
+            stats.setdefault(key, {"t": 0, "c": 0})["t"] += 1
+        if es.lower() == "complete":
+            people[aaid][1] += 1
+            stats[loc]["c"] += 1
+            stats["ALL"]["c"] += 1
+            continue
+        m = match.get(aaid, {})
+        rows.append({
+            "aaid": aaid,
+            "lms": tc(f'{r.get("First Name", "")} {r.get("Last Name", "")}'),
+            "our": (m.get("Our_Name", "") or "").strip(),
+            "dist": (m.get("Labor_Dist", "") or "").strip(),
+            "loc": loc,
+            "code": (r.get("Activity Code", "") or "").strip(),
+            "act": (r.get("Activity Name", "") or "").strip(),
+            "status": es,
+            "due": niso(r.get("Due Date")),
+            "atype": (r.get("Assignment Type", "") or "").strip(),
+        })
+    tot = stats.get("ALL", {}).get("t", 0)
+    print(f"AA LMS: {len(rows)} open of {tot} assignments, {len(people)} "
+          f"people, {len([k for k in stats if k != 'ALL'])} stations")
+    return {"rows": rows, "people": people, "stats": stats}
 
 
 def main():
@@ -901,6 +970,8 @@ def main():
     asof = min(data_times) if data_times else datetime.now().astimezone()
     print(f"data as of (oldest source): {asof.strftime('%b %d %I:%M %p')}")
 
+    aa_lms = build_aa_lms()
+
     data = {
         "generated": datetime.now().strftime("%b %d, %Y %I:%M %p"),
         "asof": asof.strftime("%b %d, %Y %I:%M %p"),
@@ -936,6 +1007,7 @@ def main():
         "extTypes": ext_types,
         "extAlerts": ext_alerts,
         "externalsAsof": fresh.get("externals", "?"),
+        "aaLms": aa_lms,
         "fresh": {"LMS transcript": fresh["lms"],
                   "Safety101 data": fresh["s101"],
                   "S101 qualifications report": fresh["expiring"],

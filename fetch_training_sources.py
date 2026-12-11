@@ -34,6 +34,8 @@ FILES = [
     "Definitive Lists/Early Terminations.csv",
     "Definitive Lists/External Credentials.csv",
     "Definitive Lists/External Credential Requirements.csv",
+    "Power Flows/AA Cabin/AA LMS Detail.csv",
+    "Power Flows/AA Cabin/AA LMS Employee Match.csv",
 ]
 
 OUT = Path(__file__).parent / "sources"
