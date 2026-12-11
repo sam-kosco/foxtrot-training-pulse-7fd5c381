@@ -172,9 +172,6 @@ input.search:focus{outline:none;border-color:var(--orange)}
 .alstab.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .alstab .n{background:#eef1f5;color:#5d6b83;border-radius:999px;font-size:11px;font-weight:800;padding:0 7px;min-width:18px;text-align:center}
 .alstab.on .n{background:rgba(255,255,255,.22);color:#fff}
-.alseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
-.alseg button{font:inherit;font-weight:700;font-size:12.5px;border:none;background:none;color:var(--muted);padding:6px 14px;cursor:pointer}
-.alseg button.on{background:var(--navy);color:#fff}
 .alsearch{font:inherit;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-width:200px}
 .alsearch:focus{outline:none;border-color:var(--orange)}
 .altab{width:100%;border-collapse:collapse}
@@ -192,6 +189,22 @@ input.search:focus{outline:none;border-color:var(--orange)}
 .alcomp.g{color:var(--good)}.alcomp.a{color:#b26a00}.alcomp.r{color:var(--bad)}
 .alcomp small{display:block;color:var(--muted);font-weight:600;font-size:10.5px}
 #view-aalms .note .alpill{vertical-align:middle}
+/* grouped-by-person rows + expandable course detail */
+#view-aalms .altab th.rt,#view-aalms .altab td.rt{text-align:right}
+.alprow{cursor:pointer}
+.alprow:hover td,.alprow.open td{background:#eef3fb}
+.alchev{display:inline-block;width:14px;color:var(--muted);transition:transform .12s;font-size:11px}
+.alprow.open .alchev{transform:rotate(90deg);color:var(--ink)}
+#view-aalms .alemp small{margin-left:21px}
+.alcnt{display:inline-block;min-width:28px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;border-radius:7px;padding:2px 9px;font-size:13px}
+.alcnt.ovd{background:#fbe3e1;color:#a02622}.alcnt.inc{background:#fdf1dc;color:#8a5a0a}.alcnt.cmp{background:#e3f4ea;color:#136f42}
+.alcnt.z{background:transparent;color:#c2cad6}
+.aldrow td{padding:0;background:#f7f9fc}
+.alcourses>.alcrow:first-child{border-top:0}
+.alcrow{display:grid;grid-template-columns:1fr 130px 132px;gap:10px;align-items:center;padding:7px 14px 7px 42px;border-top:1px solid #eef1f6;font-size:12.5px}
+.alcact{color:#2b3340;font-weight:600}.alcact small{color:var(--muted);font-weight:500;margin-left:7px}
+.alcdue{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.alcdue small{display:block;font-weight:600;font-size:11px}
+@media(max-width:820px){.alcrow{grid-template-columns:1fr 100px}.alcact small{display:none}}
 .alfine{background:#fdecec;border:1px solid #f3c7c7;border-left:5px solid #b4232b;border-radius:12px;margin-bottom:20px;overflow:hidden}
 .alfinehd{padding:13px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .alfinehd .t{font-size:16px;font-weight:800;color:#b4232b}
@@ -311,8 +324,6 @@ input.search:focus{outline:none;border-color:var(--orange)}
   <div id="al-finewrap"></div>
   <div class="alfilters" id="al-locfilters"></div>
   <div class="alfilters" style="margin-top:2px">
-    <span class="alflabel">Show</span>
-    <div class="alseg" id="al-seg" role="tablist" aria-label="Status filter"></div>
     <input class="alsearch" id="al-search" type="search" placeholder="Search name or course&hellip;" aria-label="Search AA LMS">
     <span class="alcount" id="al-count"></span>
   </div>
@@ -320,17 +331,16 @@ input.search:focus{outline:none;border-color:var(--orange)}
     <div class="hd"><span id="al-tablehd">Open assignments</span><span class="sub" id="al-tablesub"></span></div>
     <div class="vscroll" style="max-height:620px;overflow:auto">
       <table class="altab"><thead><tr>
-        <th>Employee</th><th>Station</th><th>Course</th><th>Status</th><th>Due</th><th>Completion</th>
+        <th>Employee</th><th>Station</th><th>AA&nbsp;ID</th><th class="rt">Overdue</th><th class="rt">Incomplete</th><th class="rt">Completed</th>
       </tr></thead><tbody id="al-body"></tbody></table>
     </div>
     <div class="capnote" id="al-cap"></div>
   </div>
   <div class="note" id="al-note">
-    <b>What this shows.</b> Every AA LMS assignment that is not Complete, joined to our roster by AA ID so each line reads as the employee we know.
-    <b>Status</b> &mdash; <span class="alpill ovd">Overdue</span> past its due date (this overrides Not&nbsp;Started / In&nbsp;Progress once a course is late),
-    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due,
-    <span class="alpill exp">Expired</span> / <span class="alpill exps">Expiring Soon</span> a lapsed/lapsing completion.
-    <b>Completion</b> is that employee's own share of their AA courses complete; <b>Compliance</b> (top, and per station in the table header) is complete &divide; all assigned.
+    <b>What this shows.</b> One row per person with open AA LMS coursework (overdue or incomplete), joined to our roster by AA ID so each reads as the employee we know &mdash; their station, AA&nbsp;ID, and counts of <b>Overdue</b> / <b>Incomplete</b> / <b>Completed</b> courses.
+    <b>Click a row</b> to expand their open courses: <span class="alpill ovd">Overdue</span> past its due date (this overrides Not&nbsp;Started / In&nbsp;Progress once a course is late),
+    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due.
+    <b>Completed</b> is that employee's own finished AA courses; <b>Compliance</b> (top, and per station in the table header) is complete &divide; all assigned.
   </div>
 </div><!-- /view-aalms -->
 
@@ -2491,7 +2501,8 @@ if (DATA.aaLms){
   const AROWS = DATA.aaLms.rows, APEOPLE = DATA.aaLms.people, ASTATS = DATA.aaLms.stats;
   const ASTATIONS = Object.keys(ASTATS).filter(k => k !== "ALL")
     .sort((a, b) => ASTATS[b].t - ASTATS[a].t);        // busiest station first
-  let alStation = "ALL", alShow = "action", alQ = "";
+  let alStation = "ALL", alQ = "";
+  const alOpen = new Set();     // expanded person rows, by AA ID
   const ATODAY = new Date(); ATODAY.setHours(0, 0, 0, 0);
   const aday = d => d ? Math.round((new Date(d + "T00:00:00") - ATODAY) / 864e5) : null;
   const adue = d => { if (!d) return ["&mdash;", ""]; const n = aday(d);
@@ -2507,12 +2518,14 @@ if (DATA.aaLms){
   const acounts = rs => { let o = 0, i = 0, l = 0; rs.forEach(r => { const s = adstat(r);
     if (s === "Overdue") o++; else if (s === "Not Started" || s === "In Progress") i++;
     else if (s === "Expired" || s === "Expiring Soon") l++; }); return {o, i, l}; };
-  const aInShow = r => { const s = adstat(r);
-    if (alShow === "all") return true;
-    if (alShow === "overdue") return s === "Overdue";
-    if (alShow === "inc") return s === "Not Started" || s === "In Progress";
-    if (alShow === "laps") return s === "Expired" || s === "Expiring Soon";
-    return aIsOpen(s); };
+  const openRow = r => aIsOpen(adstat(r));   // overdue or incomplete
+  // group rows into people for the table (one row per person, expandable)
+  const APERSON = {};
+  AROWS.forEach(r => { const p = APERSON[r.aaid] ||
+    (APERSON[r.aaid] = {aaid: r.aaid, name: r.our || r.lms, aa: r.lms, dist: r.dist, loc: r.loc, rows: []});
+    p.rows.push(r); });
+  Object.values(APERSON).forEach(p => { const c = acounts(p.rows);
+    p.over = c.o; p.inc = c.i; p.cmp = (APEOPLE[p.aaid] || [0, 0])[1]; });
   function alKpis(){
     const a = ASTATS.ALL, comp = apct(a.c, a.t), cc = acounts(AROWS), ovr = apct(cc.o, a.t);
     const ppl = new Set(AROWS.map(r => r.aaid)).size;
@@ -2544,47 +2557,51 @@ if (DATA.aaLms){
       <div class="alfinelist">${list || '<div style="padding:16px;color:#7a3b3b">Nothing due at STL in the next 14 days.</div>'}</div></div>`;
   }
   function alStationsBar(){
-    // station counts follow the current Show filter, not a fixed "open" set
+    // station counts = PEOPLE with open (overdue or incomplete) coursework
     const mk = (code, label) => { const rs = code === "ALL" ? AROWS : AROWS.filter(r => r.loc === code);
-      const open = rs.filter(aInShow).length;
+      const open = new Set(rs.filter(openRow).map(r => r.aaid)).size;
       return `<button class="alstab${alStation === code ? " on" : ""}" data-loc="${esc(code)}">${esc(label)}<span class="n">${open}</span></button>`; };
     let h = mk("ALL", "All stations"); ASTATIONS.forEach(s => h += mk(s, s));
     $("#al-locfilters").innerHTML = '<span class="alflabel">Station</span>' + h;
     $("#al-locfilters").querySelectorAll(".alstab").forEach(b => b.onclick = () => { alStation = b.dataset.loc; alRender(); });
   }
-  function alShowBar(){
-    const segs = [["action", "Overdue + Incomplete"], ["overdue", "Overdue"], ["inc", "Incomplete"], ["laps", "Lapsing"], ["all", "All open"]];
-    $("#al-seg").innerHTML = segs.map(([k, l]) => `<button class="${alShow === k ? "on" : ""}" data-seg="${k}">${l}</button>`).join("");
-    $("#al-seg").querySelectorAll("button").forEach(b => b.onclick = () => { alShow = b.dataset.seg; alRender(); });
-  }
-  const aComp = aaid => { const p = APEOPLE[aaid] || [0, 0]; const pct = apct(p[1], p[0]);
-    const c = pct >= 90 ? "g" : pct >= 70 ? "a" : "r";
-    return `<span class="alcomp ${c}">${pct}%<small>${p[1]}/${p[0]} done</small></span>`; };
   function alTable(){
     const ql = alQ.trim().toLowerCase();
-    let rows = AROWS.filter(r => (alStation === "ALL" || r.loc === alStation) && aInShow(r) &&
-      (!ql || ((r.our || "") + " " + (r.lms || "") + " " + (r.act || "") + " " + (r.code || "")).toLowerCase().includes(ql)));
     const ord = {Overdue: 0, Expired: 1, "In Progress": 2, "Not Started": 3, "Expiring Soon": 4};
-    rows.sort((a, b) => { const ao = ord[adstat(a)] ?? 9, bo = ord[adstat(b)] ?? 9;
-      if (ao !== bo) return ao - bo; return (a.due || "9").localeCompare(b.due || "9"); });
-    $("#al-body").innerHTML = rows.map(r => { const [s, rel] = adue(r.due); const n = aday(r.due); const ds = adstat(r);
-      return `<tr>
-        <td class="alemp"><b>${esc(r.our || r.lms)}</b><small>${esc(r.dist || "")}${r.our && r.lms && r.our.toLowerCase() != r.lms.toLowerCase() ? " &middot; AA: " + esc(r.lms) : ""}</small></td>
-        <td>${esc(r.loc)}</td>
-        <td>${esc(r.act)}<br><small style="color:var(--muted)">${esc(r.code)}${r.atype === "Recommended" ? " &middot; recommended" : ""}</small></td>
-        <td><span class="alpill ${APCLS[ds]}">${esc(ds)}</span></td>
-        <td class="alnum">${s}<br><small style="color:${n != null && n < 0 ? "var(--bad)" : "var(--muted)"};font-weight:700">${rel}</small></td>
-        <td>${aComp(r.aaid)}</td></tr>`; }).join("")
-      || `<tr><td colspan="6" style="padding:18px;color:var(--muted)">No assignments match.</td></tr>`;
-    $("#al-count").textContent = rows.length + " assignment" + (rows.length == 1 ? "" : "s");
+    const cnt = (v, c) => `<span class="alcnt ${v ? c : "z"}">${v}</span>`;
+    const list = [];
+    Object.values(APERSON).filter(p => alStation === "ALL" || p.loc === alStation).forEach(p => {
+      const cs = p.rows.filter(r => openRow(r) &&
+        (!ql || ((p.name || "") + " " + p.aaid + " " + (p.aa || "") + " " + (r.act || "") + " " + (r.code || "")).toLowerCase().includes(ql)));
+      if (cs.length) list.push({p, cs});
+    });
+    list.sort((a, b) => b.p.over - a.p.over || b.p.inc - a.p.inc || (a.p.name || "").localeCompare(b.p.name || ""));
+    $("#al-body").innerHTML = list.map(({p, cs}) => {
+      const op = alOpen.has(p.aaid);
+      const sub = cs.slice().sort((a, b) => (ord[adstat(a)] ?? 9) - (ord[adstat(b)] ?? 9) || (a.due || "9").localeCompare(b.due || "9"))
+        .map(r => { const [s, rel] = adue(r.due); const n = aday(r.due); const ds = adstat(r);
+          return `<div class="alcrow"><div class="alcact">${esc(r.act)}<small>${esc(r.code)}${r.atype === "Recommended" ? " &middot; recommended" : ""}</small></div>
+            <div><span class="alpill ${APCLS[ds]}">${esc(ds)}</span></div>
+            <div class="alcdue">${s}<small style="color:${n != null && n < 0 ? "var(--bad)" : "var(--muted)"}">${rel}</small></div></div>`; }).join("");
+      return `<tr class="alprow${op ? " open" : ""}" data-aaid="${esc(p.aaid)}">
+          <td class="alemp"><span class="alchev">&#9656;</span><b>${esc(p.name)}</b><small>${esc(p.dist || "")}${p.name && p.aa && p.name.toLowerCase() != p.aa.toLowerCase() ? " &middot; AA: " + esc(p.aa) : ""}</small></td>
+          <td>${esc(p.loc)}</td><td class="alnum">${esc(p.aaid)}</td>
+          <td class="rt">${cnt(p.over, "ovd")}</td><td class="rt">${cnt(p.inc, "inc")}</td><td class="rt">${cnt(p.cmp, "cmp")}</td></tr>
+        <tr class="aldrow" data-aaid="${esc(p.aaid)}" style="display:${op ? "" : "none"}"><td colspan="6"><div class="alcourses">${sub}</div></td></tr>`; }).join("")
+      || `<tr><td colspan="6" style="padding:18px;color:var(--muted)">No one matches.</td></tr>`;
+    $("#al-body").querySelectorAll(".alprow").forEach(tr => tr.onclick = () => {
+      const id = tr.dataset.aaid, d = tr.nextElementSibling, o = d.style.display !== "none";
+      d.style.display = o ? "none" : ""; tr.classList.toggle("open", !o);
+      if (o) alOpen.delete(id); else alOpen.add(id);
+    });
+    $("#al-count").textContent = list.length + (list.length == 1 ? " person" : " people");
     const st = ASTATS[alStation] || ASTATS.ALL; const comp = apct(st.c, st.t);
     const cL = acounts(AROWS.filter(r => alStation === "ALL" || r.loc === alStation)); const ovr = apct(cL.o, st.t);
-    $("#al-tablehd").textContent = (alStation === "ALL" ? "All stations" : alStation) + " — " +
-      ({action: "overdue + incomplete", overdue: "overdue", inc: "incomplete", laps: "lapsing", all: "all open"}[alShow]);
-    $("#al-tablesub").innerHTML = `<b style="color:${comp >= 85 ? "#7fe3a8" : comp >= 70 ? "#f0c268" : "#f3a39b"}">${comp}% compliant</b> &middot; ${ovr}% overdue &middot; ${st.t} assigned &middot; ${rows.length} shown`;
-    $("#al-cap").innerHTML = "Joined to our roster by AA ID. Overdue overrides Not&nbsp;Started / In&nbsp;Progress once a course is past due. AA LMS data as of <b>" + esc(DATA.generated) + "</b>.";
+    $("#al-tablehd").textContent = (alStation === "ALL" ? "All stations" : alStation) + " — people with overdue or incomplete courses";
+    $("#al-tablesub").innerHTML = `<b style="color:${comp >= 85 ? "#7fe3a8" : comp >= 70 ? "#f0c268" : "#f3a39b"}">${comp}% compliant</b> &middot; ${ovr}% overdue &middot; ${st.t} assigned`;
+    $("#al-cap").innerHTML = "Click a person to expand their open courses. Counts are their own totals; Completed from the AA roster join. AA LMS data as of <b>" + esc(DATA.generated) + "</b>.";
   }
-  window.alRender = function(){ alKpis(); alFine(); alStationsBar(); alShowBar(); alTable(); };
+  window.alRender = function(){ alKpis(); alFine(); alStationsBar(); alTable(); };
   $("#al-search").addEventListener("input", e => { alQ = e.target.value; alTable(); });
   $("#tab-aalms").addEventListener("click", () => {
     tab = "aalms"; setHash("#aalms"); saveState(); applyTab(); alRender();

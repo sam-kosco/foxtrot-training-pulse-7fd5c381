@@ -160,10 +160,12 @@ def build_aa_lms():
                 pass
         return ""
 
-    def tc(s):   # AA names arrive ALL-CAPS / inconsistently cased
-        s = (s or "").strip()
-        return " ".join(w[:1].upper() + w[1:].lower() if w.isalpha() else w
-                        for w in s.split())
+    def tc(s):   # normalize only ALL-CAPS / all-lowercase names; leave proper
+        s = (s or "").strip()   # casing (e.g. McDonald, O'Brien) untouched
+        if s and (s == s.upper() or s == s.lower()):
+            return " ".join(w[:1].upper() + w[1:].lower() if w.isalpha() else w
+                            for w in s.split())
+        return s
 
     rows, people, stats = [], {}, {}
     for r in det:
@@ -182,7 +184,7 @@ def build_aa_lms():
         rows.append({
             "aaid": aaid,
             "lms": tc(f'{r.get("First Name", "")} {r.get("Last Name", "")}'),
-            "our": (m.get("Our_Name", "") or "").strip(),
+            "our": tc(m.get("Our_Name", "")),
             "dist": (m.get("Labor_Dist", "") or "").strip(),
             "loc": loc,
             "code": (r.get("Activity Code", "") or "").strip(),

@@ -228,9 +228,13 @@ access sees it, unlike External Credentials).
   is null, the tab hides itself, and the rest of the build is unaffected.
 - **`DATA.aaLms` shape:** `{rows, people, stats}`. `rows` = non-complete
   assignments only (`{aaid, lms, our, dist, loc, code, act, status, due,
-  atype}`). `people` = `{aaid: [assigned, complete]}` for the per-person
-  Completion column. `stats` = `{station: {t, c}}` + `"ALL"` (total/complete
-  for the compliance %). Overdue vs incomplete is NOT split in the build.
+  atype}`). `people` = `{aaid: [assigned, complete]}` (the per-person
+  Completed count comes from here). `stats` = `{station: {t, c}}` + `"ALL"`
+  (total/complete for the compliance %). Overdue vs incomplete is NOT split
+  in the build. Names are normalized in the build by `tc()`, which only
+  re-cases ALL-CAPS / all-lowercase values and leaves proper casing
+  (McDonald, O'Brien) alone — applied to BOTH `our` (Match `Our_Name`, which
+  arrives inconsistently cased) and `lms` (the AA first/last, always caps).
 - **Overdue is a DISPLAY override, client-side:** a `Not Started` / `In
   Progress` course past its due date reads **Overdue**, regardless of AA's own
   Effective Status, computed against the VIEWER's date (`adstat`) so "N days
@@ -239,8 +243,17 @@ access sees it, unlike External Credentials).
   (`c/t`) comes straight from `stats`.
 - **STL carries a noncompletion fine**, so a red "STL — fine risk" card tops
   the page listing STL courses due within 14 days, soonest first. STL gets no
-  other special treatment (Sam, 2026-12-11). Simple per-station button filters,
-  an Overdue/Incomplete/Lapsing/All segmented filter, and search.
+  other special treatment (Sam, 2026-12-11). Per-station button filters whose
+  counts are PEOPLE with open (overdue/incomplete) coursework, and search.
+- **Table = one row per PERSON (2026-12-11, grouped-and-expandable):** the
+  main table groups `rows` by AA ID into `APERSON` — name · labor dist (AA
+  name when it differs), station, AA ID, and counts of **Overdue / Incomplete
+  / Completed**, sorted most-overdue first. Click a row to expand their open
+  (overdue + incomplete) courses, one per line with course name/code, status
+  pill, and due date / days-overdue. `alOpen` (a Set of AA IDs) holds which
+  rows are expanded across re-renders. The old per-course table and the
+  Show/segment filter were removed — the per-person counts replace them;
+  Lapsing stays as a KPI only (no drill-down).
 - All markup/CSS is `al*`-namespaced (the HTML `<table class="altab">` avoids
   the page's CSS-grid `.grid`); `alRender()` drives it.
 
