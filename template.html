@@ -2544,8 +2544,9 @@ if (DATA.aaLms){
       <div class="alfinelist">${list || '<div style="padding:16px;color:#7a3b3b">Nothing due at STL in the next 14 days.</div>'}</div></div>`;
   }
   function alStationsBar(){
+    // station counts follow the current Show filter, not a fixed "open" set
     const mk = (code, label) => { const rs = code === "ALL" ? AROWS : AROWS.filter(r => r.loc === code);
-      const open = rs.filter(r => aIsOpen(adstat(r))).length;
+      const open = rs.filter(aInShow).length;
       return `<button class="alstab${alStation === code ? " on" : ""}" data-loc="${esc(code)}">${esc(label)}<span class="n">${open}</span></button>`; };
     let h = mk("ALL", "All stations"); ASTATIONS.forEach(s => h += mk(s, s));
     $("#al-locfilters").innerHTML = '<span class="alflabel">Station</span>' + h;
