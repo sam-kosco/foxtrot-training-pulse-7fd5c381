@@ -221,38 +221,56 @@ The tab sits THIRD, between Badge Tracker and External Credentials (hash
 access sees it, unlike External Credentials).
 
 - **Sources:** `Power Flows/AA Cabin/{AA LMS Detail.csv, AA LMS Employee
-  Match.csv}`. `build_aa_lms()` reads the Detail (one row per person × course),
-  drops Complete rows, and joins to the Match (AA ID → our `Our_Name` /
-  `Labor_Dist`) so every line reads as the employee we know. `read_csv(...,
-  missing_ok=True)` → the whole tab is OPTIONAL: no source file ⇒ `DATA.aaLms`
-  is null, the tab hides itself, and the rest of the build is unaffected.
-- **`DATA.aaLms` shape:** `{rows, people, stats}`. `rows` = non-complete
+  Match.csv}` plus `Paylocity Reports/Basic Employee Info.csv` (BEI, for
+  authoritative termination). `build_aa_lms()` reads the Detail (one row per
+  person × course), drops Complete rows, and joins to the Match (AA ID → our
+  `Our_Name` / `Labor_Dist`) so every line reads as the employee we know.
+  `read_csv(..., missing_ok=True)` → the whole tab is OPTIONAL: no Detail/Match
+  file ⇒ `DATA.aaLms` is null, the tab hides itself, and the rest of the build
+  is unaffected (BEI missing just means no termination flags).
+- **`DATA.aaLms` shape:** `{rows, people, stats, termed}`. `rows` = non-complete
   assignments only (`{aaid, lms, our, dist, loc, code, act, status, due,
   atype}`). `people` = `{aaid: [assigned, complete]}` (the per-person
   Completed count comes from here). `stats` = `{station: {t, c}}` + `"ALL"`
-  (total/complete for the compliance %). Overdue vs incomplete is NOT split
-  in the build. Names are normalized in the build by `tc()`, which only
-  re-cases ALL-CAPS / all-lowercase values and leaves proper casing
-  (McDonald, O'Brien) alone — applied to BOTH `our` (Match `Our_Name`, which
-  arrives inconsistently cased) and `lms` (the AA first/last, always caps).
+  (total/complete for the compliance %). `termed` = `{aaid: {date, name, dist,
+  loc}}` for people whose AA account is still live but who are **Terminated in
+  Paylocity** — keyed off BEI's `Employee Status Description`, joined by
+  `Employee_Id`, NOT the Match file's stale `Status` column. Captured for ALL
+  people in the Detail (via a per-aaid `pinfo` identity map), so even someone
+  whose coursework is fully complete still appears. Overdue vs incomplete is NOT
+  split in the build. Names are normalized in the build by `tc()`, which only
+  re-cases ALL-CAPS / all-lowercase values and leaves proper casing (McDonald,
+  O'Brien) alone — applied to BOTH `our` (Match `Our_Name`, which arrives
+  inconsistently cased) and `lms` (the AA first/last, always caps).
 - **Overdue is a DISPLAY override, client-side:** a `Not Started` / `In
   Progress` course past its due date reads **Overdue**, regardless of AA's own
   Effective Status, computed against the VIEWER's date (`adstat`) so "N days
   overdue" stays right between nightly rebuilds. KPIs (Overdue / Incomplete)
   and the per-station overdue count recompute from `rows`; only compliance
   (`c/t`) comes straight from `stats`.
-- **STL carries a noncompletion fine**, so a red "STL — fine risk" card tops
-  the page listing STL courses due within 14 days, soonest first. STL gets no
-  other special treatment (Sam, 2026-12-11). Per-station button filters whose
-  counts are PEOPLE with open (overdue/incomplete) coursework, and search.
+- **Compliance KPI breaks down (2026-12-16):** the Compliance tile is a span-2
+  card showing `% complete` with a stacked bar (`.alcompbar`: complete / overdue
+  / incomplete / lapsing) and the split spelled out underneath (`X% overdue ·
+  Y% incomplete · Z% lapsing · of N assigned`). The old STL "fine risk" card
+  and its KPI tile were removed (Sam, 2026-12-16). Per-station button filters
+  whose counts are PEOPLE with open coursework OR a termination flag, and search.
+- **Terminated-still-in-AA flag (2026-12-16):** anyone in `DATA.aaLms.termed`
+  (terminated in Paylocity, AA account still live) renders as a **red row** with
+  a `TERMED <date>` badge, sorts to the TOP, and is counted by a "Termed in AA"
+  KPI tile. These people are the action item — reach out to AA to remove them.
+  The template synthesizes an `APERSON` entry for each so the **fully-complete
+  terminated people appear too** (they'd never show in an open-coursework-only
+  table); expanding one with no open courses shows a red "all AA courses
+  complete, but the account is still active" note. The red is `#view-aalms`-scoped
+  so it wins over the even-row tint and the open/hover highlight.
 - **Table = one row per PERSON (2026-12-11, grouped-and-expandable):** the
   main table groups `rows` by AA ID into `APERSON` — name · labor dist (AA
   name when it differs), station, AA ID, and counts of **Overdue / Incomplete
-  / Completed**, sorted most-overdue first. Click a row to expand their open
-  (overdue + incomplete) courses, one per line with course name/code, status
-  pill, and due date / days-overdue. `alOpen` (a Set of AA IDs) holds which
-  rows are expanded across re-renders. The old per-course table and the
-  Show/segment filter were removed — the per-person counts replace them;
+  / Completed**, sorted terminated-first then most-overdue. Click a row to
+  expand their open (overdue + incomplete) courses, one per line with course
+  name/code, status pill, and due date / days-overdue. `alOpen` (a Set of AA
+  IDs) holds which rows are expanded across re-renders. The old per-course table
+  and the Show/segment filter were removed — the per-person counts replace them;
   Lapsing stays as a KPI only (no drill-down).
 - All markup/CSS is `al*`-namespaced (the HTML `<table class="altab">` avoids
   the page's CSS-grid `.grid`); `alRender()` drives it.
