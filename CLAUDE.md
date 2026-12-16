@@ -249,11 +249,24 @@ access sees it, unlike External Credentials).
   and the per-station overdue count recompute from `rows`; only compliance
   (`c/t`) comes straight from `stats`.
 - **Compliance KPI breaks down (2026-12-16):** the Compliance tile is a span-2
-  card showing `% complete` with a stacked bar (`.alcompbar`: complete / overdue
-  / incomplete / lapsing) and the split spelled out underneath (`X% overdue ·
-  Y% incomplete · Z% lapsing · of N assigned`). The old STL "fine risk" card
-  and its KPI tile were removed (Sam, 2026-12-16). Per-station button filters
-  whose counts are PEOPLE with open coursework OR a termination flag, and search.
+  card showing `% complete` with a stacked bar (`.alcompbar`, ordered green →
+  yellow → red → grey = complete / incomplete / overdue / lapsing) and the split
+  spelled out underneath (`X% overdue · Y% incomplete · Z% lapsing · of N
+  assigned`). The old STL "fine risk" card and its KPI tile were removed (Sam,
+  2026-12-16). Per-station button filters whose counts are PEOPLE with open
+  coursework OR a termination flag, and search.
+- **Every KPI scopes to the selected station (2026-12-16):** `alKpis()` reads
+  `ASTATS[alStation]` and filters `AROWS`/`APERSON` by `p.loc`, so Compliance,
+  Overdue, Incomplete, Lapsing and Termed-in-AA all follow the station button
+  (ALL = all stations), matching the table header's per-station compliance.
+  NOTE the reconciliation gotcha this exposes: compliance is `c/t` over ALL
+  that station's **assignments**, while the table lists only PEOPLE with open
+  (overdue/incomplete) coursework or a termination flag. A station can read
+  <100% with 0 overdue / 0 incomplete in every visible row because the gap is
+  **Lapsing** (Expired / Expiring Soon) courses — non-complete, but not "open,"
+  so their holders don't surface in the table. The Lapsing KPI (now station-
+  scoped) is what explains the gap (e.g. CVG 96% = 65/68, the 3 being 1 Expired
+  + 2 Expiring Soon).
 - **Terminated-still-in-AA flag (2026-12-16):** anyone in `DATA.aaLms.termed`
   (terminated in Paylocity, AA account still live) renders as a **red row** with
   a `TERMED <date>` badge, sorts to the TOP, and is counted by a "Termed in AA"

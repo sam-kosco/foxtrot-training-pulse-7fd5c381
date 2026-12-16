@@ -2603,18 +2603,23 @@ if (DATA.aaLms){
       cmp: (APEOPLE[aaid] || [0, 0])[1]});
     p.termed = t.date || true; });
   function alKpis(){
-    const a = ASTATS.ALL, comp = apct(a.c, a.t), cc = acounts(AROWS);
+    // Every KPI scopes to the selected station (ALL = all stations).
+    const atAll = alStation === "ALL";
+    const a = ASTATS[alStation] || ASTATS.ALL, comp = apct(a.c, a.t);
+    const cc = acounts(AROWS.filter(r => atAll || r.loc === alStation));
     const ovr = apct(cc.o, a.t), ic = apct(cc.i, a.t), lp = apct(cc.l, a.t);
-    const ntermed = Object.keys(ATERMED).length;
+    const ntermed = Object.values(APERSON).filter(p => p.termed && (atAll || p.loc === alStation)).length;
+    const assignedNote = atAll ? "of all assigned" : "of " + alStation + " assigned";
     // Compliance broken down into complete / incomplete / overdue (change #3):
-    // a span-2 tile with a stacked bar and the three percentages spelled out.
+    // a span-2 tile with a stacked bar (green → yellow → red → grey) and the
+    // three percentages spelled out.
     const compTile = `<div class="kpi alcompkpi"><div class="kpi-label">Compliance</div>
       <div class="kpi-val pos">${comp}%<span class="alcsub"> complete</span></div>
-      <div class="alcompbar" title="${comp}% complete · ${ovr}% overdue · ${ic}% incomplete${lp ? " · " + lp + "% lapsing" : ""}">
-        <i class="cmp" style="width:${comp}%"></i><i class="ovd" style="width:${ovr}%"></i><i class="inc" style="width:${ic}%"></i><i class="lap" style="width:${lp}%"></i></div>
+      <div class="alcompbar" title="${comp}% complete · ${ic}% incomplete · ${ovr}% overdue${lp ? " · " + lp + "% lapsing" : ""}">
+        <i class="cmp" style="width:${comp}%"></i><i class="inc" style="width:${ic}%"></i><i class="ovd" style="width:${ovr}%"></i><i class="lap" style="width:${lp}%"></i></div>
       <div class="kpi-sub"><b style="color:var(--bad)">${ovr}%</b> overdue &middot; <b style="color:#b26a00">${ic}%</b> incomplete${lp ? ` &middot; ${lp}% lapsing` : ""} &middot; of ${a.t} assigned</div></div>`;
     const k = [
-      ["Overdue", cc.o, "neg", ovr + "% of all assigned"],
+      ["Overdue", cc.o, "neg", ovr + "% " + assignedNote],
       ["Incomplete", cc.i, "warn", "not started / in progress, not yet due"],
       ["Lapsing", cc.l, (cc.l ? "warn" : "pos"), "expired or expiring soon"],
       ["Termed in AA", ntermed, (ntermed ? "neg" : "pos"), "terminated — remove from AA LMS"]];
