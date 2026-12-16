@@ -228,7 +228,11 @@ access sees it, unlike External Credentials).
   `read_csv(..., missing_ok=True)` → the whole tab is OPTIONAL: no Detail/Match
   file ⇒ `DATA.aaLms` is null, the tab hides itself, and the rest of the build
   is unaffected (BEI missing just means no termination flags).
-- **`DATA.aaLms` shape:** `{rows, people, stats, termed}`. `rows` = non-complete
+- **`DATA.aaLms` shape:** `{rows, people, stats, termed, pinfo}`. `pinfo` =
+  `{aaid: {name, dist, loc}}` identity for EVERY person in the dump (captured
+  from the first Detail row), so the page can surface fully-complete people who
+  have no `rows` entry (both the termed-and-complete and the plain compliant).
+  `rows` = non-complete
   assignments only (`{aaid, lms, our, dist, loc, code, act, status, due,
   atype}`). `people` = `{aaid: [assigned, complete]}` (the per-person
   Completed count comes from here). `stats` = `{station: {t, c}}` + `"ALL"`
@@ -259,14 +263,10 @@ access sees it, unlike External Credentials).
   `ASTATS[alStation]` and filters `AROWS`/`APERSON` by `p.loc`, so Compliance,
   Overdue, Incomplete, Lapsing and Termed-in-AA all follow the station button
   (ALL = all stations), matching the table header's per-station compliance.
-  NOTE the reconciliation gotcha this exposes: compliance is `c/t` over ALL
-  that station's **assignments**, while the table lists only PEOPLE with open
-  (overdue/incomplete) coursework or a termination flag. A station can read
-  <100% with 0 overdue / 0 incomplete in every visible row because the gap is
-  **Lapsing** (Expired / Expiring Soon) courses — non-complete, but not "open,"
-  so their holders don't surface in the table. The Lapsing KPI (now station-
-  scoped) is what explains the gap (e.g. CVG 96% = 65/68, the 3 being 1 Expired
-  + 2 Expiring Soon).
+  Compliance is `c/t` over ALL that station's **assignments**; the station-scoped
+  Lapsing KPI explains any gap that isn't overdue/incomplete (e.g. CVG 96% =
+  65/68, the 3 being 1 Expired + 2 Expiring Soon). Lapsing holders now surface
+  in the table too (see the Lapsing drill-down below), so this reconciles visibly.
 - **Terminated-still-in-AA flag (2026-12-16):** anyone in `DATA.aaLms.termed`
   (terminated in Paylocity, AA account still live) renders as a **red row** with
   a `TERMED <date>` badge, sorts to the TOP, and is counted by a "Termed in AA"
@@ -279,12 +279,24 @@ access sees it, unlike External Credentials).
 - **Table = one row per PERSON (2026-12-11, grouped-and-expandable):** the
   main table groups `rows` by AA ID into `APERSON` — name · labor dist (AA
   name when it differs), station, AA ID, and counts of **Overdue / Incomplete
-  / Completed**, sorted terminated-first then most-overdue. Click a row to
-  expand their open (overdue + incomplete) courses, one per line with course
-  name/code, status pill, and due date / days-overdue. `alOpen` (a Set of AA
-  IDs) holds which rows are expanded across re-renders. The old per-course table
-  and the Show/segment filter were removed — the per-person counts replace them;
-  Lapsing stays as a KPI only (no drill-down).
+  / Lapsing / Completed** (Lapsing column added 2026-12-16). Click a row to
+  expand ALL their non-complete courses (overdue + incomplete + lapsing), one
+  per line with course name/code, status pill, and due date / days-overdue.
+  `alOpen` (a Set of AA IDs) holds which rows are expanded across re-renders.
+  The old per-course table and the Show/segment filter were removed.
+- **Three tiers in the table (2026-12-16):** rows partition into (1) **terminated**
+  (red, top), (2) **attention** — anyone with a gap, overdue / incomplete / **or
+  lapsing** (previously lapsing-only people were invisible), and (3) **compliant**
+  — everyone with all coursework complete, synthesized from `pinfo`/`people` with
+  `compliant:true`, de-emphasized and collapsed under a clickable "`N` compliant
+  employees" divider at the bottom (`alShowComp`; a search query auto-reveals
+  matches). Compliant rows don't expand. This keeps a station from looking like it
+  holds only terminated/non-compliant people. The `#al-count` and the per-station
+  button badges count the ATTENTION set only (gap or termed), not compliant people.
+- **Lapsing drill-down (2026-12-16):** Lapsing (Expired / Expiring Soon) now has a
+  column, surfaces its holders in the attention tier, and shows the actual courses
+  in the per-person expansion — resolving the earlier confusion where a station
+  read <100% compliant with 0 overdue / 0 incomplete in every visible row.
 - All markup/CSS is `al*`-namespaced (the HTML `<table class="altab">` avoids
   the page's CSS-grid `.grid`); `alRender()` drives it.
 

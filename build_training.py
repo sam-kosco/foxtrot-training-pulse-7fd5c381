@@ -225,7 +225,10 @@ def build_aa_lms():
     print(f"AA LMS: {len(rows)} open of {tot} assignments, {len(people)} people, "
           f"{len([k for k in stats if k != 'ALL'])} stations, "
           f"{len(termed)} terminated still in AA")
-    return {"rows": rows, "people": people, "stats": stats, "termed": termed}
+    # pinfo = identity (name/dist/loc) for EVERY person in the dump, so the page
+    # can surface fully-compliant people (who have no non-complete rows) too.
+    return {"rows": rows, "people": people, "stats": stats,
+            "termed": termed, "pinfo": pinfo}
 
 
 def main():

@@ -212,7 +212,16 @@ input.search:focus{outline:none;border-color:var(--orange)}
 #view-aalms .alemp small{margin-left:21px}
 .alcnt{display:inline-block;min-width:28px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;border-radius:7px;padding:2px 9px;font-size:13px}
 .alcnt.ovd{background:#fbe3e1;color:#a02622}.alcnt.inc{background:#fdf1dc;color:#8a5a0a}.alcnt.cmp{background:#e3f4ea;color:#136f42}
+.alcnt.lap{background:#eef1f5;color:#5d6b83}
 .alcnt.z{background:transparent;color:#c2cad6}
+/* compliant (all coursework done) rows — de-emphasized, collapsed under a divider */
+.alcomphdr td{background:#f1f4f8;color:#5d6b83;font-weight:700;font-size:12px;cursor:pointer;user-select:none}
+.alcomphdr:hover td{background:#e9eef4}
+.alcomphdr .alchev{color:#8a97ac}.alcomphdr.open .alchev{transform:rotate(90deg)}
+.alprow.alcomp{cursor:default}
+.alprow.alcomp td{color:#8a97ac}
+.alprow.alcomp:hover td{background:var(--rowtint)}
+.alprow.alcomp .alemp b{font-weight:600;color:#5d6b83}
 .aldrow td{padding:0;background:#f7f9fc}
 .alcourses>.alcrow:first-child{border-top:0}
 .alcrow{display:grid;grid-template-columns:1fr 130px 132px;gap:10px;align-items:center;padding:7px 14px 7px 42px;border-top:1px solid #eef1f6;font-size:12.5px}
@@ -330,17 +339,19 @@ input.search:focus{outline:none;border-color:var(--orange)}
     <div class="hd"><span id="al-tablehd">Open assignments</span><span class="sub" id="al-tablesub"></span></div>
     <div class="vscroll" style="max-height:620px;overflow:auto">
       <table class="altab"><thead><tr>
-        <th>Employee</th><th>Station</th><th>AA&nbsp;ID</th><th class="rt">Overdue</th><th class="rt">Incomplete</th><th class="rt">Completed</th>
+        <th>Employee</th><th>Station</th><th>AA&nbsp;ID</th><th class="rt">Overdue</th><th class="rt">Incomplete</th><th class="rt">Lapsing</th><th class="rt">Completed</th>
       </tr></thead><tbody id="al-body"></tbody></table>
     </div>
     <div class="capnote" id="al-cap"></div>
   </div>
   <div class="note" id="al-note">
-    <b>What this shows.</b> One row per person with open AA LMS coursework (overdue or incomplete), joined to our roster by AA ID so each reads as the employee we know &mdash; their station, AA&nbsp;ID, and counts of <b>Overdue</b> / <b>Incomplete</b> / <b>Completed</b> courses.
+    <b>What this shows.</b> One row per person, joined to our roster by AA ID so each reads as the employee we know &mdash; their station, AA&nbsp;ID, and counts of <b>Overdue</b> / <b>Incomplete</b> / <b>Lapsing</b> / <b>Completed</b> courses.
     <b>Click a row</b> to expand their open courses: <span class="alpill ovd">Overdue</span> past its due date (this overrides Not&nbsp;Started / In&nbsp;Progress once a course is late),
-    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due.
+    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due,
+    and <b>Lapsing</b> &mdash; <span class="alpill exp">Expired</span> / <span class="alpill exps">Expiring&nbsp;Soon</span> credentials that count against compliance even though they aren't overdue.
     <b>Completed</b> is that employee's own finished AA courses; <b>Compliance</b> (top, and per station in the table header) is complete &divide; all assigned, broken out there into complete / incomplete / overdue.
     A <b style="color:#a02622">red row</b> is an employee <b>terminated in Paylocity</b> who still holds an AA account (by the authoritative Paylocity status, not the match file) &mdash; they appear even when their coursework is fully complete, because the account still needs to be removed with AA.
+    Fully-compliant employees are collapsed under a <b>&ldquo;N compliant employees&rdquo;</b> row at the bottom (click to show) so a station never looks like it holds only terminated or non-compliant people.
   </div>
 </div><!-- /view-aalms -->
 
@@ -2566,9 +2577,10 @@ function renderExtDeactivated(){
    VIEWER's date so "days overdue" stays accurate between nightly rebuilds. */
 if (DATA.aaLms){
   const AROWS = DATA.aaLms.rows, APEOPLE = DATA.aaLms.people, ASTATS = DATA.aaLms.stats;
+  const APINFO = DATA.aaLms.pinfo || {};   // identity for EVERY person (incl. compliant)
   const ASTATIONS = Object.keys(ASTATS).filter(k => k !== "ALL")
     .sort((a, b) => ASTATS[b].t - ASTATS[a].t);        // busiest station first
-  let alStation = "ALL", alQ = "";
+  let alStation = "ALL", alQ = "", alShowComp = false;   // alShowComp: compliant list expanded
   const alOpen = new Set();     // expanded person rows, by AA ID
   const ATODAY = new Date(); ATODAY.setHours(0, 0, 0, 0);
   const aday = d => d ? Math.round((new Date(d + "T00:00:00") - ATODAY) / 864e5) : null;
@@ -2592,16 +2604,26 @@ if (DATA.aaLms){
     (APERSON[r.aaid] = {aaid: r.aaid, name: r.our || r.lms, aa: r.lms, dist: r.dist, loc: r.loc, rows: []});
     p.rows.push(r); });
   Object.values(APERSON).forEach(p => { const c = acounts(p.rows);
-    p.over = c.o; p.inc = c.i; p.cmp = (APEOPLE[p.aaid] || [0, 0])[1]; });
+    p.over = c.o; p.inc = c.i; p.lap = c.l; p.cmp = (APEOPLE[p.aaid] || [0, 0])[1]; });
   // Terminated-in-Paylocity but still in the AA LMS. Flag the person; and for
   // those whose coursework is fully complete (so they have no open rows and
   // wouldn't otherwise appear), synthesize a person row so they still surface.
   const ATERMED = DATA.aaLms.termed || {};
   Object.keys(ATERMED).forEach(aaid => { const t = ATERMED[aaid];
     const p = APERSON[aaid] || (APERSON[aaid] = {aaid, name: t.name || aaid, aa: "",
-      dist: t.dist || "", loc: t.loc || "", rows: [], over: 0, inc: 0,
+      dist: t.dist || "", loc: t.loc || "", rows: [], over: 0, inc: 0, lap: 0,
       cmp: (APEOPLE[aaid] || [0, 0])[1]});
     p.termed = t.date || true; });
+  // Fully-compliant people: in the dump (APEOPLE) but with no non-complete rows
+  // and not terminated. Surface them (de-emphasized, at the bottom) so a station
+  // doesn't look like it holds only terminated / non-compliant people.
+  Object.keys(APEOPLE).forEach(aaid => {
+    if (APERSON[aaid]) return;      // already shown (has a gap, or is terminated)
+    const info = APINFO[aaid] || {};
+    APERSON[aaid] = {aaid, name: info.name || aaid, aa: "", dist: info.dist || "",
+      loc: info.loc || "", rows: [], over: 0, inc: 0, lap: 0,
+      cmp: (APEOPLE[aaid] || [0, 0])[1], compliant: true};
+  });
   function alKpis(){
     // Every KPI scopes to the selected station (ALL = all stations).
     const atAll = alStation === "ALL";
@@ -2627,11 +2649,11 @@ if (DATA.aaLms){
       <div class="kpi-val ${c}">${v}</div><div class="kpi-sub">${esc(s)}</div></div>`).join("");
   }
   function alStationsBar(){
-    // station counts = PEOPLE shown in the table: open (overdue/incomplete)
-    // coursework OR terminated-still-in-AA (who surface even when all complete)
+    // station counts = people needing attention: any gap (overdue / incomplete /
+    // lapsing) OR terminated-still-in-AA. Fully-compliant people aren't counted.
     const mk = (code, label) => {
       const open = Object.values(APERSON).filter(p =>
-        (code === "ALL" || p.loc === code) && (p.over + p.inc > 0 || p.termed)).length;
+        (code === "ALL" || p.loc === code) && (p.over + p.inc + p.lap > 0 || p.termed)).length;
       return `<button class="alstab${alStation === code ? " on" : ""}" data-loc="${esc(code)}">${esc(label)}<span class="n">${open}</span></button>`; };
     let h = mk("ALL", "All stations"); ASTATIONS.forEach(s => h += mk(s, s));
     $("#al-locfilters").innerHTML = '<span class="alflabel">Station</span>' + h;
@@ -2641,19 +2663,21 @@ if (DATA.aaLms){
     const ql = alQ.trim().toLowerCase();
     const ord = {Overdue: 0, Expired: 1, "In Progress": 2, "Not Started": 3, "Expiring Soon": 4};
     const cnt = (v, c) => `<span class="alcnt ${v ? c : "z"}">${v}</span>`;
-    const list = [];
+    const pmatch = p => !ql || ((p.name || "") + " " + p.aaid + " " + (p.aa || "")).toLowerCase().includes(ql);
+    const rmatch = (p, r) => !ql || ((p.name || "") + " " + p.aaid + " " + (p.aa || "") + " " + (r.act || "") + " " + (r.code || "")).toLowerCase().includes(ql);
+    // three buckets: terminated (red, top), attention (any gap), compliant (bottom)
+    const termedL = [], attnL = [], compL = [];
     Object.values(APERSON).filter(p => alStation === "ALL" || p.loc === alStation).forEach(p => {
-      const cs = p.rows.filter(r => openRow(r) &&
-        (!ql || ((p.name || "") + " " + p.aaid + " " + (p.aa || "") + " " + (r.act || "") + " " + (r.code || "")).toLowerCase().includes(ql)));
-      // terminated people surface even with no open courses (change #2)
-      const pm = !ql || ((p.name || "") + " " + p.aaid + " " + (p.aa || "")).toLowerCase().includes(ql);
-      if (cs.length || (p.termed && pm)) list.push({p, cs});
+      const cs = p.rows.filter(r => rmatch(p, r));   // all their non-complete courses (incl. lapsing)
+      if (p.termed) { if (cs.length || pmatch(p)) termedL.push({p, cs}); }
+      else if (p.over + p.inc + p.lap > 0) { if (cs.length) attnL.push({p, cs}); }
+      else if (pmatch(p)) compL.push({p, cs: []});   // fully compliant
     });
-    // terminated (red) first, then most-overdue, most-incomplete, then name
-    list.sort((a, b) => (b.p.termed ? 1 : 0) - (a.p.termed ? 1 : 0)
-      || b.p.over - a.p.over || b.p.inc - a.p.inc || (a.p.name || "").localeCompare(b.p.name || ""));
-    $("#al-body").innerHTML = list.map(({p, cs}) => {
-      const op = alOpen.has(p.aaid);
+    const bySeverity = (a, b) => b.p.over - a.p.over || b.p.inc - a.p.inc || b.p.lap - a.p.lap || (a.p.name || "").localeCompare(b.p.name || "");
+    termedL.sort(bySeverity); attnL.sort(bySeverity);
+    compL.sort((a, b) => (a.p.name || "").localeCompare(b.p.name || ""));
+    const prow = ({p, cs}) => {
+      const op = alOpen.has(p.aaid), comp = p.compliant;
       let sub = cs.slice().sort((a, b) => (ord[adstat(a)] ?? 9) - (ord[adstat(b)] ?? 9) || (a.due || "9").localeCompare(b.due || "9"))
         .map(r => { const [s, rel] = adue(r.due); const n = aday(r.due); const ds = adstat(r);
           return `<div class="alcrow"><div class="alcact">${esc(r.act)}<small>${esc(r.code)}${r.atype === "Recommended" ? " &middot; recommended" : ""}</small></div>
@@ -2662,23 +2686,41 @@ if (DATA.aaLms){
       // a terminated person with no open courses still expands to the call-to-action
       if (!sub && p.termed) sub = `<div class="alcrow altermnote">Terminated employee &mdash; all AA courses complete, but the AA account is still active. Reach out to AA to remove them from the LMS.</div>`;
       const tb = p.termed ? ` <span class="altermbadge" title="terminated in Paylocity — still has an AA account">TERMED${typeof p.termed === "string" && p.termed ? " " + esc(p.termed) : ""}</span>` : "";
-      return `<tr class="alprow${op ? " open" : ""}${p.termed ? " altermed" : ""}" data-aaid="${esc(p.aaid)}">
-          <td class="alemp"><span class="alchev">&#9656;</span><b>${esc(p.name)}</b>${tb}<small>${esc(p.dist || "")}${p.name && p.aa && p.name.toLowerCase() != p.aa.toLowerCase() ? " &middot; AA: " + esc(p.aa) : ""}</small></td>
+      const chev = comp ? "" : `<span class="alchev">&#9656;</span>`;
+      const row = `<tr class="alprow${op ? " open" : ""}${p.termed ? " altermed" : ""}${comp ? " alcomp" : ""}" data-aaid="${esc(p.aaid)}">
+          <td class="alemp">${chev}<b>${esc(p.name)}</b>${tb}<small>${esc(p.dist || "")}${p.name && p.aa && p.name.toLowerCase() != p.aa.toLowerCase() ? " &middot; AA: " + esc(p.aa) : ""}</small></td>
           <td>${esc(p.loc)}</td><td class="alnum">${esc(p.aaid)}</td>
-          <td class="rt">${cnt(p.over, "ovd")}</td><td class="rt">${cnt(p.inc, "inc")}</td><td class="rt">${cnt(p.cmp, "cmp")}</td></tr>
-        <tr class="aldrow" data-aaid="${esc(p.aaid)}" style="display:${op ? "" : "none"}"><td colspan="6"><div class="alcourses">${sub}</div></td></tr>`; }).join("")
-      || `<tr><td colspan="6" style="padding:18px;color:var(--muted)">No one matches.</td></tr>`;
-    $("#al-body").querySelectorAll(".alprow").forEach(tr => tr.onclick = () => {
-      const id = tr.dataset.aaid, d = tr.nextElementSibling, o = d.style.display !== "none";
+          <td class="rt">${cnt(p.over, "ovd")}</td><td class="rt">${cnt(p.inc, "inc")}</td><td class="rt">${cnt(p.lap, "lap")}</td><td class="rt">${cnt(p.cmp, "cmp")}</td></tr>`;
+      // compliant rows don't expand (nothing open to show)
+      return comp ? row
+        : row + `<tr class="aldrow" data-aaid="${esc(p.aaid)}" style="display:${op ? "" : "none"}"><td colspan="7"><div class="alcourses">${sub}</div></td></tr>`;
+    };
+    let html = termedL.map(prow).join("") + attnL.map(prow).join("");
+    if (compL.length) {
+      const showComp = alShowComp || !!ql;   // search always reveals matches
+      html += `<tr class="alcomphdr${showComp ? " open" : ""}" id="al-comptoggle"><td colspan="7">
+        <span class="alchev">&#9656;</span><b>${compL.length}</b> compliant ${compL.length == 1 ? "employee" : "employees"}
+        &mdash; all AA coursework complete${ql ? " (matching your search)" : (showComp ? "" : " &middot; click to show")}</td></tr>`;
+      if (showComp) html += compL.map(prow).join("");
+    }
+    $("#al-body").innerHTML = html
+      || `<tr><td colspan="7" style="padding:18px;color:var(--muted)">No one matches.</td></tr>`;
+    // expand/collapse only on rows that actually have a detail row
+    $("#al-body").querySelectorAll(".alprow:not(.alcomp)").forEach(tr => tr.onclick = () => {
+      const id = tr.dataset.aaid, d = tr.nextElementSibling;
+      if (!d || !d.classList.contains("aldrow")) return;
+      const o = d.style.display !== "none";
       d.style.display = o ? "none" : ""; tr.classList.toggle("open", !o);
       if (o) alOpen.delete(id); else alOpen.add(id);
     });
-    $("#al-count").textContent = list.length + (list.length == 1 ? " person" : " people");
+    const ct = $("#al-comptoggle"); if (ct) ct.onclick = () => { alShowComp = !alShowComp; alTable(); };
+    const nAttn = termedL.length + attnL.length;
+    $("#al-count").textContent = nAttn + (nAttn == 1 ? " person" : " people");
     const st = ASTATS[alStation] || ASTATS.ALL; const comp = apct(st.c, st.t);
     const cL = acounts(AROWS.filter(r => alStation === "ALL" || r.loc === alStation)); const ovr = apct(cL.o, st.t);
-    $("#al-tablehd").textContent = (alStation === "ALL" ? "All stations" : alStation) + " — open coursework, plus terminated employees still in AA LMS";
+    $("#al-tablehd").textContent = (alStation === "ALL" ? "All stations" : alStation) + " — people needing attention, then compliant employees";
     $("#al-tablesub").innerHTML = `<b style="color:${comp >= 85 ? "#7fe3a8" : comp >= 70 ? "#f0c268" : "#f3a39b"}">${comp}% compliant</b> &middot; ${ovr}% overdue &middot; ${st.t} assigned`;
-    $("#al-cap").innerHTML = "Click a person to expand their open courses. A <b style='color:#a02622'>red row</b> = terminated in Paylocity but still holding an AA account — remove them from the AA LMS. AA LMS data as of <b>" + esc(DATA.generated) + "</b>.";
+    $("#al-cap").innerHTML = "Click a person to expand their open & lapsing courses. A <b style='color:#a02622'>red row</b> = terminated in Paylocity but still holding an AA account — remove them from the AA LMS. Fully-compliant employees are collapsed at the bottom. AA LMS data as of <b>" + esc(DATA.generated) + "</b>.";
   }
   window.alRender = function(){ alKpis(); alStationsBar(); alTable(); };
   $("#al-search").addEventListener("input", e => { alQ = e.target.value; alTable(); });
