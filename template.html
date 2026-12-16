@@ -780,9 +780,39 @@ function renderCoverage(){
   // link) falls back to their coverage page
   if (covLD && BSCOPE && (covLD === UNM || !inBScope(covLD))) covLD = null;
   if (covLD) return renderDrill();
-  $("#balerts").style.display = "none";
   $("#bspec").style.display = "none";
   const stats = ldBadgeStats();
+  // ASO staffing: count CURRENT (not expired) badges per airport, Internal
+  // and Customer separately — a location can have both (Sam/Clara,
+  // 2026-12-16). An expired badge never counts (Clara, 2026-12-15).
+  const asoCount = {};   // group -> [internal, customer]
+  DATA.badges.forEach(b => {
+    if ((b[21] === "Internal" || b[21] === "Customer") && !isTermRow(b)
+        && (b[7] === "Active" || b[7] === "Expiring")){
+      const s = asoCount[b[9]] = asoCount[b[9]] || [0, 0];
+      s[b[21] === "Internal" ? 0 : 1]++;
+    }
+  });
+  // every badge-required station offers both Internal and Customer ASO —
+  // no per-station designation. A station visibly using Internal ASO (at
+  // least 1 current badge marked Internal) must have at least 2; with 0 the
+  // station may run on Customer ASO, so the alert stays quiet.
+  const asoShort = DATA.coverage
+    .filter(c => asoCount[c[0]] && asoCount[c[0]][0] > 0 && asoCount[c[0]][0] < 2)
+    .map(c => [c[0], asoCount[c[0]][0]]);
+  // written alert, not a clickable list (Clara, 2026-12-15)
+  const abox = $("#balerts");
+  if (asoShort.length){
+    abox.style.display = "";
+    abox.querySelector(".hd").style.display = "none";
+    const parts = asoShort.map(([g, n]) => `<b>${esc(g)}</b> has ${n}`);
+    const listed = parts.length === 1 ? parts[0]
+      : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
+    $("#balertbody").innerHTML = `<div style="padding:12px 16px;background:#fdeceb;
+      font-size:13.5px;line-height:1.65">
+      <b style="color:var(--bad)">&#9888;&#65039; Internal ASO minimum of 2 not met:</b>
+      ${listed}.</div>`;
+  } else abox.style.display = "none";
   const q = bq.trim().toLowerCase();
   // Honor the search box ("name, ID, badge number"): a folder shows when its
   // name matches OR it holds a live badge / has an employee whose name, id, or
@@ -829,6 +859,7 @@ function renderCoverage(){
     <div class="cell num">Not badged</div><div class="cell num">Badges</div>
     <div class="cell num">Active</div><div class="cell num">Expiring</div>
     <div class="cell num">Expired</div><div class="cell num">Coverage</div>
+    <div class="cell num">Internal/Customer ASO</div>
     <div class="cell num">Last update</div></div>`;
   // While searching, expand each matching location to its matching people —
   // one row per BADGE INSTANCE (so a person badged at two locations appears
@@ -871,6 +902,14 @@ function renderCoverage(){
     <div class="cell num">${nb
       ? `<span style="color:var(--muted)" title="airport badge not required here">n/a</span>`
       : c[1] ? `<span class="pill ${covPill(pct(c))}">${pct(c)}%</span>` : "&mdash;"}</div>
+    <div class="cell num">${asoCount[c[0]]
+      ? `<span title="current Internal / Customer ASOs — red = using Internal
+           ASO but below the minimum of 2 (a 0 may mean the location only
+           uses Customer ASOs, so it stays plain)">${
+           asoCount[c[0]][0] === 1
+             ? `<b style="color:var(--bad)">${asoCount[c[0]][0]}</b>`
+             : asoCount[c[0]][0]} / ${asoCount[c[0]][1]}</span>`
+      : "&mdash;"}</div>
     ${nb ? `<div class="cell num" style="color:var(--muted)">&mdash;</div>`
          : luCell(DATA.badgeLastUpd[c[0]])}
   </div>` + subRows(c[0]); }).join("");
@@ -884,10 +923,10 @@ function renderCoverage(){
     <div class="cell num">&mdash;</div><div class="cell num">${unmN}</div>
     <div class="cell num">&mdash;</div><div class="cell num">&mdash;</div>
     <div class="cell num">&mdash;</div><div class="cell num">&mdash;</div>
-    <div class="cell num">&mdash;</div></div>`;
+    <div class="cell num">&mdash;</div><div class="cell num">&mdash;</div></div>`;
   $("#bbody").innerHTML = rows.length || unmN
-    ? `<div class="grid" style="min-width:1070px;grid-template-columns:
-        minmax(170px,1.7fr) 92px 76px 96px 76px 72px 76px 72px 96px 90px">${head}${body}</div>`
+    ? `<div class="grid" style="min-width:1036px;grid-template-columns:
+        minmax(135px,1.3fr) 92px 76px 96px 76px 72px 76px 72px 96px 155px 90px">${head}${body}</div>`
     : `<div style="padding:14px;color:var(--muted)">No airports match.</div>`;
   $("#bcap").style.display = "none";
   $("#bnote").innerHTML = `<p><b>Badged</b> = the employee holds at least one live badge
@@ -926,6 +965,9 @@ function renderDrill(){
         + (dspec[5] ? ` &middot; <b>Tool Access:</b> Yes / No` : "")
         + (dspec[6] ? ` &middot; <b>${esc(dspec[6])}:</b> Yes / No` : "")
         + (dspec[8] ? ` &middot; badge number &amp; expiration optional` : "")
+        + ` &middot; <b>ASO:</b> Internal / Customer
+            <span style="color:var(--muted)">(a station using Internal ASO
+            needs at least 2)</span>`
         + (dspec[7] ? `<div style="margin-top:4px;font-style:italic;
             color:var(--muted)">Note: ${esc(dspec[7])}</div>` : ""));
   } else if (!unm){
@@ -1007,13 +1049,22 @@ function renderDrill(){
     if (dspec[5]) specCols.push(["Tool Access", 19, "Tools"]);
     if (dspec[6]) specCols.push([dspec[6], 16,
       dspec[6].length > 14 ? "Extra access" : dspec[6]]);
+    specCols.push(["ASO (Airport Security Officer)", 21, "ASO"]);
   }
   const cols = ["Emp ID","Employee","Position","Badge #","Type"]
     .concat(specCols.map(c => `<span title="${esc(c[0])}">${esc(c[2])}</span>`))
     .concat(["Expires","Status","Based at","Actions"]);
   const widths = "80px minmax(150px,1.5fr) minmax(100px,1fr) minmax(105px,1.05fr) " +
     "minmax(90px,.9fr) " + "72px ".repeat(specCols.length) +
-    "82px minmax(130px,1fr) minmax(130px,1.3fr) 185px";
+    "82px minmax(110px,1fr) minmax(84px,.8fr) 185px";
+  // positions abbreviate to the permission-matrix shorthand so the row fits
+  // without sideways scrolling (Clara, 2026-12-16); full title on hover
+  const POSAB = {"Aircraft Technician": "Tech", "Facility Technician": "Fac Tech",
+    "Aviation Supervisor": "AS", "Operations Manager": "OM",
+    "Senior Operations Manager": "Sr OM",
+    "General Manager I": "GM I", "General Manager II": "GM II",
+    "Regional Manager I": "RM I", "Regional Manager II": "RM II"};
+  const posAbbr = p => POSAB[String(p || "").trim()] || p;
   const head = `<div class="grow hrow">${cols.map(c => `<div class="cell">${c}</div>`).join("")}</div>`;
   const shown = rows.slice(0, ROWCAP);
   const body = shown.map((r, i) => {
@@ -1032,19 +1083,16 @@ function renderDrill(){
       : `<span class="rowact"><button data-act="newfor" data-eid="${esc(e[0])}"
           data-name="${esc(e[1])}">&#65291; New badge</button></span>`;
     // Based at = the HOLDER's labor dist; a visitor's badge (holder based in
-    // another folder) gets the plane marker - the badge itself belongs here
+    // another folder) shows it in orange - the badge itself belongs here.
+    // (Plane emoji removed to save width - Clara, 2026-12-16.)
     const visitor = b && !unm && b[10] && b[10] !== covLD;
-    // Based at = where the badge is FILED. For a "badged elsewhere" person
-    // (their own labor dist is this folder, but their live badge sits in
-    // another folder) show that location here with the plane marker — full and
-    // readable — instead of cramming "badged at …" into the Status column.
     const basedCell = r.away
       ? `<span style="color:var(--muted)" title="holds a live badge filed at
-          another location">&#9992;&#65039; ${esc(r.away.join(", "))}</span>`
+          another location">${esc(r.away.join(", "))}</span>`
       : !b ? "&mdash;"
       : visitor ? `<span style="color:var(--orange);font-weight:700"
           title="held by someone based at another location - the badge belongs
-          to this one">&#9992;&#65039; ${esc(b[10])}</span>`
+          to this one">${esc(b[10])}</span>`
       : esc(b[10]) || "&mdash;";
     const statCell = `<span class="pill ${PILLC[stat(r)] || "unknown"}">${esc(stat(r))}</span>`;
     const specCells = specCols.map(([full, idx, , mode]) => {
@@ -1061,7 +1109,7 @@ function renderDrill(){
     return `<div class="grow ${i%2?"oddrow":""}${hl}"${b ? ` id="bdg-${esc(b[0])}"` : ""}>
     <div class="cell">${esc(b ? b[1] : e[0]) || "&mdash;"}</div>
     <div class="cell" style="font-weight:600">${esc(b ? b[2] : e[1])}</div>
-    <div class="cell">${esc(b ? b[3] : e[3]) || "&mdash;"}</div>
+    <div class="cell" title="${esc(b ? b[3] : e[3])}">${esc(posAbbr(b ? b[3] : e[3])) || "&mdash;"}</div>
     <div class="cell">${b ? esc(b[4]) || "&mdash;" : "&mdash;"}</div>
     <div class="cell">${b ? esc(b[5]) || "&mdash;" : "&mdash;"}</div>
     ${specCells}
@@ -1070,7 +1118,7 @@ function renderDrill(){
     <div class="cell">${basedCell}</div>
     <div class="cell">${acts}</div></div>`; }).join("");
   $("#bbody").innerHTML = rows.length
-    ? `<div class="grid" style="min-width:${1055 + specCols.length * 72}px;
+    ? `<div class="grid" style="min-width:${985 + specCols.length * 72}px;
         grid-template-columns:${widths}">${head}${body}</div>`
     : `<div style="padding:14px;color:var(--muted)">Nothing matches this filter.</div>`;
   const cap = $("#bcap");
@@ -1083,10 +1131,12 @@ function renderDrill(){
       record joins its airport at the next refresh.</p>`
     : `<p>The badges <b>filed to ${esc(covLD)}</b> (whoever holds them) plus this
       location's own people. Badge data as of <b>${esc(DATA.badgesAsof)}</b>;
-      <b>Expiring</b> = within ${DATA.badgeSoonDays} days.
-      <span style="color:var(--orange);font-weight:700">&#9992;&#65039;</span> on a badge
-      row = held by someone based at another location (regional roles); on a person
-      row = this employee's badges are filed at other locations. Each airport issues
+      <b>Expiring</b> = within ${DATA.badgeSoonDays} days. An
+      <span style="color:var(--orange);font-weight:700">orange</span> Based at on a
+      badge row = held by someone based at another location (regional roles); a grey
+      one on a person row = this employee's badges are filed at other locations.
+      Positions are abbreviated (OM, GM, RM, AS, Tech) &mdash; hover for the full
+      title. Each airport issues
       its own badge, so multi-airport people appear in several folders.</p>`;
 }
 
@@ -1161,6 +1211,7 @@ function renderBadges(){
   const box = $("#balerts");
   if (termed && al.length){
     box.style.display = "";
+    box.querySelector(".hd").style.display = "";   // the ASO alert hides it
     box.querySelector(".hd").innerHTML = `&#9888;&#65039; Still-open badges of terminated employees
       <span class="sub">${al.length} not deactivated / returned yet &middot; <b>Deactivate</b>
       to close out &middot; contact = the location's managers</span>`;
@@ -1558,6 +1609,9 @@ function openNewBadge(prefillName, prefillEid, editBadge, presetLoc){
         location's specification&hellip;">
       <select id="f-typesel" style="display:none"></select>
       <datalist id="typelist">${TYPES.map(t => `<option value="${esc(t)}">`).join("")}</datalist>`)}
+    <div id="f-row-aso">${frow(`ASO <span style="color:var(--muted);font-weight:400">
+      (Airport Security Officer &mdash; leave blank if not an ASO)</span>`,
+      yn("f-aso", ["Internal", "Customer"]))}</div>
     ${frow("Badge Number", `<input id="f-num" autocomplete="off">`)}
     ${frow("Expiration date (MM/DD/YYYY)", `<input id="f-exp" placeholder="MM/DD/YYYY"
       inputmode="numeric" maxlength="10" autocomplete="off">`)}
@@ -1737,6 +1791,7 @@ function openNewBadge(prefillName, prefillEid, editBadge, presetLoc){
     $("#f-exp").value = isoToMDY(b[6]) || b[6] || "";
     const setYN = (id, v) => { const el = $("#" + id); if (el) el.value = (v === "Yes" || v === "No") ? v : ""; };
     setYN("f-escort", b[13]); setYN("f-cbp", b[14]); setYN("f-aoa", b[15]); setYN("f-tool", b[19]);
+    if (b[21] === "Internal" || b[21] === "Customer") $("#f-aso").value = b[21];
     if (custMode && b[14] === "Yes"){ $("#f-row-custnum").style.display = ""; $("#f-custnum").value = b[20] || ""; }
     if ($("#f-row-xq").style.display !== "none" && b[16]){
       const m = /(Yes|No)\s*$/i.exec(b[16]); if (m) $("#f-xq").value = m[1];
@@ -1788,6 +1843,10 @@ function openNewBadge(prefillName, prefillEid, editBadge, presetLoc){
       badgeType: multiSel ? $("#f-typesel").value : $("#f-type").value.trim(),
       badgeNumber: numVal, expiration: expIso,
       requestedAt: new Date().toISOString()};
+    // always sent, even blank — blank CLEARS a mistaken answer; the server
+    // leaves the stored value alone only when the key is absent entirely
+    // (a cached pre-update form)
+    payload.aso = $("#f-aso").value;
     if (editBadge) payload.badgeId = editBadge[0];
     // guard: the badge number must not be the employee id (a common typo)
     const _dig = s => String(s || "").replace(/\D/g, "").replace(/^0+/, "");
@@ -1826,6 +1885,12 @@ function openRenew(bid){
       number</b> on renewal (CAK, ORF, LIT, STL, BNA at least) &mdash; type the
       number printed on the renewed badge. It is deliberately not pre-filled so
       a changed number can't slip through.</div>
+    ${frow(`ASO <span style="color:var(--muted);font-weight:400">
+      (Airport Security Officer &mdash; leave blank if not an ASO)</span>`,
+      `<select id="f-aso"><option value=""${b[21] === "Internal" || b[21] === "Customer"
+        ? "" : " selected"}>&mdash;</option>
+       <option${b[21] === "Internal" ? " selected" : ""}>Internal</option>
+       <option${b[21] === "Customer" ? " selected" : ""}>Customer</option></select>`)}
     <div class="ferr" id="f-err"></div>
     <div class="btnrow"><button class="btn ghost" id="f-cancel">Cancel</button>
       <button class="btn primary" id="f-save">Save renewal</button></div>`);
@@ -1845,9 +1910,11 @@ function openRenew(bid){
         + "badge — even if it is unchanged.";
       return;
     }
-    submitAction({action: "renew", badgeId: b[0], employeeId: b[1], employeeName: b[2],
+    const pay = {action: "renew", badgeId: b[0], employeeId: b[1], employeeName: b[2],
       badgeNumber: b[4], newBadgeNumber: newNum, location: b[9],
-      newExpiration: expIso, requestedAt: new Date().toISOString()});
+      newExpiration: expIso, requestedAt: new Date().toISOString()};
+    pay.aso = $("#f-aso").value;   // pre-filled; blank clears
+    submitAction(pay);
   };
 }
 

@@ -670,6 +670,13 @@ def main():
             r.get("Deactivated Date", "").strip(),   # [18] Deactivated column
             ynorm(r.get("Tool Access", "")),    # [19] per-badge answer
             r.get("Customs Number", "").strip(),   # [20] shown when Customs=Yes
+            # [21] ASO: Internal/Customer, entered going forward via the badge
+            # forms. The column's legacy Y/N answers predate the scheme and
+            # are deliberately ignored (Clara, 2026-12-15): stations re-enter
+            # ASO data fresh rather than reconciling old records.
+            ("Internal" if r.get("ASO", "").strip()[:1].upper() == "I"
+             else "Customer" if r.get("ASO", "").strip()[:1].upper() == "C"
+             else ""),
         ])
         note_activity(badge_stamp, badge_fallback, bloc, r)
         # alert: terminated employee whose badge has not been closed out.
