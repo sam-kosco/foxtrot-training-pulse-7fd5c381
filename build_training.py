@@ -167,11 +167,30 @@ def build_aa_lms():
                             for w in s.split())
         return s
 
-    rows, people, stats = [], {}, {}
+    # Terminated-on-Paylocity flag. An AA account still in the LMS whose holder
+    # is Terminated in Paylocity must be pulled from AA's system — these are a
+    # compliance/offboarding risk, not a training gap. AUTHORITATIVE source is
+    # Basic Employee Info's Employee Status Description; the match's own Status
+    # column lags reality and is deliberately NOT used for this.
+    termed_emp = {}   # Paylocity employee id -> termination date (MM/DD/YYYY)
+    for b in (read_csv("empinfo", missing_ok=True) or []):
+        if (b.get("Employee Status Description", "") or "").strip() == "Terminated":
+            termed_emp[(b.get("Employee Id", "") or "").strip()] = \
+                (b.get("Termination Date", "") or "").strip()
+
+    rows, people, stats, pinfo = [], {}, {}, {}
     for r in det:
         es = (r.get("Effective Status", "") or "").strip()
         aaid = (r.get("AAID", "") or "").strip()
         loc = (r.get("Location", "") or "").strip()
+        m = match.get(aaid, {})
+        if aaid not in pinfo:   # identity carried for EVERY person, incl. the
+            pinfo[aaid] = {     # fully-complete ones (so termed-all-done show)
+                "name": tc(m.get("Our_Name", ""))
+                        or tc(f'{r.get("First Name", "")} {r.get("Last Name", "")}'),
+                "dist": (m.get("Labor_Dist", "") or "").strip(),
+                "loc": loc or (m.get("Station", "") or "").strip(),
+            }
         people.setdefault(aaid, [0, 0])[0] += 1
         for key in (loc, "ALL"):
             stats.setdefault(key, {"t": 0, "c": 0})["t"] += 1
@@ -180,7 +199,6 @@ def build_aa_lms():
             stats[loc]["c"] += 1
             stats["ALL"]["c"] += 1
             continue
-        m = match.get(aaid, {})
         rows.append({
             "aaid": aaid,
             "lms": tc(f'{r.get("First Name", "")} {r.get("Last Name", "")}'),
@@ -193,10 +211,21 @@ def build_aa_lms():
             "due": niso(r.get("Due Date")),
             "atype": (r.get("Assignment Type", "") or "").strip(),
         })
+    # terminated-still-in-LMS people — keyed by AA ID, with identity so the page
+    # surfaces even the ones whose coursework is fully complete (nothing else
+    # would flag those, yet their AA account is still live).
+    termed = {}
+    for aaid in people:
+        eid = (match.get(aaid, {}).get("Employee_Id", "") or "").strip()
+        if eid and eid in termed_emp:
+            info = pinfo.get(aaid, {})
+            termed[aaid] = {"date": termed_emp[eid], "name": info.get("name") or aaid,
+                            "dist": info.get("dist", ""), "loc": info.get("loc", "")}
     tot = stats.get("ALL", {}).get("t", 0)
-    print(f"AA LMS: {len(rows)} open of {tot} assignments, {len(people)} "
-          f"people, {len([k for k in stats if k != 'ALL'])} stations")
-    return {"rows": rows, "people": people, "stats": stats}
+    print(f"AA LMS: {len(rows)} open of {tot} assignments, {len(people)} people, "
+          f"{len([k for k in stats if k != 'ALL'])} stations, "
+          f"{len(termed)} terminated still in AA")
+    return {"rows": rows, "people": people, "stats": stats, "termed": termed}
 
 
 def main():
