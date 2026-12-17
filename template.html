@@ -346,9 +346,9 @@ input.search:focus{outline:none;border-color:var(--orange)}
   </div>
   <div class="note" id="al-note">
     <b>What this shows.</b> One row per person, joined to our roster by AA ID so each reads as the employee we know &mdash; their station, AA&nbsp;ID, and counts of <b>Overdue</b> / <b>Incomplete</b> / <b>Lapsing</b> / <b>Completed</b> courses.
-    <b>Click a row</b> to expand their open courses: <span class="alpill ovd">Overdue</span> past its due date (this overrides Not&nbsp;Started / In&nbsp;Progress once a course is late),
-    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due,
-    and <b>Lapsing</b> &mdash; <span class="alpill exp">Expired</span> / <span class="alpill exps">Expiring&nbsp;Soon</span> credentials that count against compliance even though they aren't overdue.
+    <b>Click a row</b> to expand their courses: <span class="alpill ovd">Overdue</span> past its due date (this overrides Not&nbsp;Started / In&nbsp;Progress once a course is late) &mdash; an <span class="alpill exp">Expired</span> credential counts as Overdue too, since the person no longer holds it;
+    <span class="alpill ns">Not Started</span> / <span class="alpill ip">In Progress</span> still open and not yet due;
+    and <b>Lapsing</b> &mdash; <span class="alpill exps">Expiring&nbsp;Soon</span> credentials still valid but about to expire.
     <b>Completed</b> is that employee's own finished AA courses; <b>Compliance</b> (top, and per station in the table header) is complete &divide; all assigned, broken out there into complete / incomplete / overdue.
     A <b style="color:#a02622">red row</b> is an employee <b>terminated in Paylocity</b> who still holds an AA account (by the authoritative Paylocity status, not the match file) &mdash; they appear even when their coursework is fully complete, because the account still needs to be removed with AA.
     Fully-compliant employees are collapsed under a <b>&ldquo;N compliant employees&rdquo;</b> row at the bottom (click to show) so a station never looks like it holds only terminated or non-compliant people.
@@ -2594,9 +2594,11 @@ if (DATA.aaLms){
   const adstat = r => ((r.status === "Not Started" || r.status === "In Progress") && apast(r.due)) ? "Overdue" : r.status;
   const aIsOpen = s => s === "Overdue" || s === "Not Started" || s === "In Progress";
   const APCLS = {"Overdue": "ovd", "Not Started": "ns", "In Progress": "ip", "Expired": "exp", "Expiring Soon": "exps"};
+  // Expired counts as Overdue (the credential has lapsed — the person no longer
+  // holds it, a present gap). Lapsing = Expiring Soon only (still valid, a warning).
   const acounts = rs => { let o = 0, i = 0, l = 0; rs.forEach(r => { const s = adstat(r);
-    if (s === "Overdue") o++; else if (s === "Not Started" || s === "In Progress") i++;
-    else if (s === "Expired" || s === "Expiring Soon") l++; }); return {o, i, l}; };
+    if (s === "Overdue" || s === "Expired") o++; else if (s === "Not Started" || s === "In Progress") i++;
+    else if (s === "Expiring Soon") l++; }); return {o, i, l}; };
   const openRow = r => aIsOpen(adstat(r));   // overdue or incomplete
   // group rows into people for the table (one row per person, expandable)
   const APERSON = {};
@@ -2643,7 +2645,7 @@ if (DATA.aaLms){
     const k = [
       ["Overdue", cc.o, "neg", ovr + "% " + assignedNote],
       ["Incomplete", cc.i, "warn", "not started / in progress, not yet due"],
-      ["Lapsing", cc.l, (cc.l ? "warn" : "pos"), "expired or expiring soon"],
+      ["Lapsing", cc.l, (cc.l ? "warn" : "pos"), "valid now, expiring soon"],
       ["Termed in AA", ntermed, (ntermed ? "neg" : "pos"), "terminated — remove from AA LMS"]];
     $("#al-kpis").innerHTML = compTile + k.map(([l, v, c, s]) => `<div class="kpi"><div class="kpi-label">${esc(l)}</div>
       <div class="kpi-val ${c}">${v}</div><div class="kpi-sub">${esc(s)}</div></div>`).join("");

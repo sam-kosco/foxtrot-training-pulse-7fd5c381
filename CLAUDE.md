@@ -251,7 +251,11 @@ access sees it, unlike External Credentials).
   Effective Status, computed against the VIEWER's date (`adstat`) so "N days
   overdue" stays right between nightly rebuilds. KPIs (Overdue / Incomplete)
   and the per-station overdue count recompute from `rows`; only compliance
-  (`c/t`) comes straight from `stats`.
+  (`c/t`) comes straight from `stats`. **An `Expired` credential counts as
+  Overdue (2026-12-16):** the person no longer holds it, so it's a present gap,
+  not a warning — `acounts` buckets Expired into overdue. The drill-in keeps the
+  distinct `Expired` pill (red) for context, but the Overdue column/KPI include
+  it. **Lapsing = `Expiring Soon` only** (still valid, about to expire).
 - **Compliance KPI breaks down (2026-12-16):** the Compliance tile is a span-2
   card showing `% complete` with a stacked bar (`.alcompbar`, ordered green →
   yellow → red → grey = complete / incomplete / overdue / lapsing) and the split
@@ -293,10 +297,11 @@ access sees it, unlike External Credentials).
   matches). Compliant rows don't expand. This keeps a station from looking like it
   holds only terminated/non-compliant people. The `#al-count` and the per-station
   button badges count the ATTENTION set only (gap or termed), not compliant people.
-- **Lapsing drill-down (2026-12-16):** Lapsing (Expired / Expiring Soon) now has a
+- **Lapsing drill-down (2026-12-16):** Lapsing (`Expiring Soon`) now has a
   column, surfaces its holders in the attention tier, and shows the actual courses
   in the per-person expansion — resolving the earlier confusion where a station
   read <100% compliant with 0 overdue / 0 incomplete in every visible row.
+  (`Expired` courses count as Overdue, per the Overdue bullet above.)
 - All markup/CSS is `al*`-namespaced (the HTML `<table class="altab">` avoids
   the page's CSS-grid `.grid`); `alRender()` drives it.
 
