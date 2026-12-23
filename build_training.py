@@ -838,6 +838,11 @@ def main():
                     r.get("Extra Question", "").strip(),
                     r.get("Display Note", "").strip(),   # shown on the breakdown
                     r.get("Number Optional", "").strip(),   # [8] access-keys locations
+                    # [9] Customer ASO designation (meeting decision tree,
+                    # Anthony 2026-12-22): Yes = the customer is the ASO, no
+                    # internal needed; No = internal required, minimum 2 on
+                    # station; blank = not designated yet
+                    r.get("Customer ASO", "").strip(),
                 ]
     except FileNotFoundError:
         print("badge specs: Badge Specifications.csv not found - form defaults off")

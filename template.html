@@ -804,13 +804,23 @@ function renderCoverage(){
       s[b[21] === "Internal" ? 0 : 1]++;
     }
   });
-  // every badge-required station offers both Internal and Customer ASO —
-  // no per-station designation. A station visibly using Internal ASO (at
-  // least 1 current badge marked Internal) must have at least 2; with 0 the
-  // station may run on Customer ASO, so the alert stays quiet.
+  // ASO decision tree (meeting, Anthony 2026-12-22): no badge required -> no
+  // ASO required; customer is the ASO (spec Customer ASO = Yes) -> no internal
+  // needed; customer is NOT the ASO (= No) -> minimum 2 internal on station,
+  // so even 0 flags; blank = not designated yet -> only a station visibly
+  // using Internal ASO (exactly 1) flags, since 0 may mean customer-run.
+  // The form still offers both answers everywhere.
+  const asoReq = g => { const s = DATA.badgeSpecs[g];
+    if (!s || String(s[0]).toLowerCase() === "no") return "none";
+    const d = (s[9] || "").trim().toLowerCase();
+    return d.startsWith("y") ? "customer"
+         : d.startsWith("n") ? "internal" : "unknown"; };
   const asoShort = DATA.coverage
-    .filter(c => asoCount[c[0]] && asoCount[c[0]][0] > 0 && asoCount[c[0]][0] < 2)
-    .map(c => [c[0], asoCount[c[0]][0]]);
+    .filter(c => {
+      const n = asoCount[c[0]] ? asoCount[c[0]][0] : 0, req = asoReq(c[0]);
+      return req === "internal" ? n < 2 : req === "unknown" ? n === 1 : false;
+    })
+    .map(c => [c[0], asoCount[c[0]] ? asoCount[c[0]][0] : 0]);
   // written alert, not a clickable list (Clara, 2026-12-15)
   const abox = $("#balerts");
   if (asoShort.length){
@@ -913,14 +923,19 @@ function renderCoverage(){
     <div class="cell num">${nb
       ? `<span style="color:var(--muted)" title="airport badge not required here">n/a</span>`
       : c[1] ? `<span class="pill ${covPill(pct(c))}">${pct(c)}%</span>` : "&mdash;"}</div>
-    <div class="cell num">${asoCount[c[0]]
-      ? `<span title="current Internal / Customer ASOs — red = using Internal
-           ASO but below the minimum of 2 (a 0 may mean the location only
-           uses Customer ASOs, so it stays plain)">${
-           asoCount[c[0]][0] === 1
-             ? `<b style="color:var(--bad)">${asoCount[c[0]][0]}</b>`
-             : asoCount[c[0]][0]} / ${asoCount[c[0]][1]}</span>`
-      : "&mdash;"}</div>
+    <div class="cell num">${(() => {
+      const req = asoReq(c[0]), s = asoCount[c[0]];
+      const pair = (red) => `<span title="current Internal / Customer ASOs">${
+        red ? `<b style="color:var(--bad)">${s ? s[0] : 0}</b>` : (s ? s[0] : 0)
+        } / ${s ? s[1] : 0}</span>`;
+      if (req === "none") return `<span style="color:var(--muted)"
+        title="no badge required here, so no ASO required">n/a</span>`;
+      if (req === "customer") return s
+        ? `<span title="the customer is the ASO here — no internal ASO
+             required">${s[0]} / ${s[1]}</span>` : "&mdash;";
+      if (req === "internal") return pair((s ? s[0] : 0) < 2);
+      return s ? pair(s[0] === 1) : "&mdash;";   // not designated yet
+    })()}</div>
     ${nb ? `<div class="cell num" style="color:var(--muted)">&mdash;</div>`
          : luCell(DATA.badgeLastUpd[c[0]])}
   </div>` + subRows(c[0]); }).join("");
@@ -977,8 +992,12 @@ function renderDrill(){
         + (dspec[6] ? ` &middot; <b>${esc(dspec[6])}:</b> Yes / No` : "")
         + (dspec[8] ? ` &middot; badge number &amp; expiration optional` : "")
         + ` &middot; <b>ASO:</b> Internal / Customer
-            <span style="color:var(--muted)">(a station using Internal ASO
-            needs at least 2)</span>`
+            <span style="color:var(--muted)">${
+              (dspec[9] || "").trim().toLowerCase().startsWith("y")
+                ? "(the customer is the ASO here &mdash; no internal required)"
+              : (dspec[9] || "").trim().toLowerCase().startsWith("n")
+                ? "(the customer is NOT the ASO &mdash; minimum 2 internal ASOs on station)"
+                : "(a station using Internal ASO needs at least 2)"}</span>`
         + (dspec[7] ? `<div style="margin-top:4px;font-style:italic;
             color:var(--muted)">Note: ${esc(dspec[7])}</div>` : ""));
   } else if (!unm){
