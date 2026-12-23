@@ -1067,6 +1067,10 @@ def main():
     (HERE / "index.html").write_text(
         html.replace("/*__DATA__*/", payload), encoding="utf-8")
     (HERE / "training_data.json").write_text(payload, encoding="utf-8")
+    # tiny marker the published page polls to notice a new build without
+    # refetching the whole data file (self-updating page, 2026-12-23)
+    (HERE / "version.json").write_text(
+        json.dumps({"generated": data["generated"]}), encoding="utf-8")
     print(f"index.html written — {len(payload):,} bytes of data, "
           f"{len(lms_detail)} LMS detail rows, {len(exp_detail)} S101 detail "
           f"rows, {len(people)} people")

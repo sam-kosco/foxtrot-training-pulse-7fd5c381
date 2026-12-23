@@ -1601,10 +1601,11 @@ function submitAction(payload){
     modal.querySelector(".mbody").innerHTML = `
       <div class="kv2" style="background:#e3f4ea;border-color:#bfe3cd">
         <b>Saved.</b> ${esc(d.badgeId || "")} written to Badges.csv.
-        This page still shows the old data until its next rebuild &mdash;
-        one was just requested, so give it a few minutes.</div>
+        A rebuild was just requested &mdash; this page will pick up the
+        change by itself in a few minutes, no reload needed.</div>
       <div class="btnrow"><button class="btn ghost" id="f-close">Close</button></div>`;
     $("#f-close").onclick = closeModal;
+    pollSoon();
   }).catch(() => fail("Network error — the save may not have gone through. "
     + "Check the page after the next rebuild before retrying."));
 }
@@ -2100,10 +2101,11 @@ function submitExtAction(payload){
     modal.querySelector(".mbody").innerHTML = `
       <div class="kv2" style="background:#e3f4ea;border-color:#bfe3cd">
         <b>Saved.</b> ${esc(d.credentialId || "")} written to External
-        Credentials.csv. This page still shows the old data until its next
-        rebuild &mdash; one was just requested, so give it a few minutes.</div>
+        Credentials.csv. A rebuild was just requested &mdash; this page will
+        pick up the change by itself in a few minutes, no reload needed.</div>
       <div class="btnrow"><button class="btn ghost" id="f-close">Close</button></div>`;
     $("#f-close").onclick = closeModal;
+    pollSoon();
   }).catch(() => fail("Network error — nothing was saved."));
 }
 
@@ -2774,6 +2776,44 @@ $("#locsel").addEventListener("change", e => {
 if (EMBEDDED) document.querySelector(".tabs").style.display = "none";
 // hide the External Credentials tab unless this viewer is a global admin
 if (!EC_ALLOWED) $("#tab-ext").style.display = "none";
+/* ---- Self-updating data (Anthony, 2026-12-23: a corrected badge took over
+ * an hour to show). The CSV saves instantly but this page is a static build:
+ * it used to show old data until the next build AND a manual reload, and the
+ * platform iframe often re-serves its cached copy even on F5. Now the page
+ * polls a tiny version marker (cache-busted, so the CDN's 10-minute cache
+ * can't delay it) and, when a new build has landed, pulls the fresh data and
+ * re-renders the current view in place — no reload needed. */
+let FASTPOLL = 0;
+async function dataCheck(){
+  try{
+    if (modal.style.display === "flex") return false;   // never under a form
+    const ae = document.activeElement;                  // nor while typing
+    if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
+    const v = await fetch(`version.json?cb=${Date.now()}`, {cache: "no-store"})
+      .then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!v || !v.generated || v.generated === DATA.generated) return false;
+    const fresh = await fetch(`training_data.json?cb=${Date.now()}`,
+      {cache: "no-store"}).then(r => r.ok ? r.json() : null);
+    if (!fresh || fresh.generated === DATA.generated) return false;
+    Object.assign(DATA, fresh);
+    $("#gen").textContent = DATA.asof;
+    renderControls(); render();
+    renderBadgeControls(); renderBadges();
+    renderExtControls(); renderExt();
+    if (DATA.aaLms && window.alRender) alRender();
+    return true;
+  }catch(e){ return false; }
+}
+setInterval(() => { if (FASTPOLL <= 0) dataCheck(); }, 150000);
+function pollSoon(){
+  // a save just went through: check every 20s until the rebuild shows up
+  // (or ~10 minutes pass), then fall back to the slow cycle
+  FASTPOLL = 30;
+  const t = setInterval(async () => {
+    if (--FASTPOLL <= 0 || await dataCheck()){ FASTPOLL = 0; clearInterval(t); }
+  }, 20000);
+}
+
 window.addEventListener("hashchange", () => {
   const h0 = location.hash.split("&")[0];
   if (h0 === "#badges" || h0 === "#coverage") { tab = "badges"; }
