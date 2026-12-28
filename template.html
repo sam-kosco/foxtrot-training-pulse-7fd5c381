@@ -1597,10 +1597,41 @@ function liveBadgeStatus(expIso, type, number){
 const normYN = v => { v = String(v || "").trim();
   return v.slice(0, 1).toUpperCase() === "Y" ? "Yes"
        : v.slice(0, 1).toUpperCase() === "N" ? "No" : v; };
-// Reflect an accepted renew / update / deactivate into its row. Returns true
-// when a row changed (so the caller re-renders). Create is skipped: a correct
-// new row needs the build-time employee join (labor dist / position) we lack.
+// Reflect an accepted save into DATA.badges. Returns true when it changed a
+// row (so the caller re-renders). Create pushes a fresh row built from the
+// server-assigned id plus the holder's build-time join (DATA.employees: labor
+// dist + position); if the holder isn't a current employee we skip it and let
+// the rebuild place the row, since we can't reproduce that join client-side.
 function applyOptimistic(payload, d){
+  if (payload.action === "create"){
+    const nbid = d && d.badgeId;
+    if (!nbid || DATA.badges.some(x => x[0] === nbid)) return false;
+    const key = String(payload.employeeId || "").replace(/\D/g, "");
+    const emp = key && DATA.employees.find(e => e[0] === key);
+    if (!emp) return false;
+    const type = payload.badgeType || "", num = payload.badgeNumber || "";
+    const row = new Array(22).fill("");
+    row[0] = nbid;
+    row[1] = payload.employeeId || "";
+    row[2] = emp[1] || payload.employeeName || "";   // legal name, as the build stores it
+    row[3] = emp[3] || "";                            // position, from the employee file
+    row[4] = num;
+    row[5] = type;
+    row[6] = payload.expiration || "";
+    row[9] = payload.location || "";                 // badge group / folder it files under
+    row[10] = emp[2] || "";                           // holder labor dist (grouped)
+    row[11] = "Active";
+    row[13] = normYN(payload.escortPrivileges || "");
+    row[14] = normYN(payload.cbpAccess || "");
+    row[15] = normYN(payload.aoaDrivingPrivileges || "");
+    row[16] = payload.additionalAccess || "";
+    row[19] = normYN(payload.toolAccess || "");
+    row[20] = payload.customsNumber || "";
+    row[21] = payload.aso || "";
+    row[7] = liveBadgeStatus(row[6], type, num);
+    DATA.badges.push(row);
+    return true;
+  }
   const bid = payload.badgeId || (d && d.badgeId);
   if (!bid) return false;
   const b = DATA.badges.find(x => x[0] === bid);
