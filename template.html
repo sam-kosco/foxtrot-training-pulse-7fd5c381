@@ -1574,6 +1574,66 @@ function showPreview(payload){
  * On success the modal reports it and notes the lag: the CSV is updated
  * immediately, but this PAGE shows the change after its next build (the
  * platform nudges a rebuild after each save, so usually a few minutes). */
+/* Optimistic local update: once the platform ACCEPTS a save, mirror it into
+ * the in-memory DATA.badges row so the page reflects it immediately instead of
+ * waiting for the debounced rebuild. pollSoon() still reconciles with the
+ * authoritative build when it lands. Status mirrors build_training.py
+ * (BADGE_SOON_DAYS = 30). */
+function liveBadgeStatus(expIso, type, number){
+  let st;
+  if (!expIso){
+    st = type === "Customer Badge" ? "Active" : "Unknown";
+  } else {
+    const d = new Date(expIso + "T00:00:00");
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    st = d < today ? "Expired"
+       : Math.round((d - today) / 86400000) <= DATA.badgeSoonDays ? "Expiring"
+       : "Active";
+  }
+  // a number with no digit is Not Badged — never for a Customer Badge
+  if (!/\d/.test(number || "") && type !== "Customer Badge") st = "Not Badged";
+  return st;
+}
+const normYN = v => { v = String(v || "").trim();
+  return v.slice(0, 1).toUpperCase() === "Y" ? "Yes"
+       : v.slice(0, 1).toUpperCase() === "N" ? "No" : v; };
+// Reflect an accepted renew / update / deactivate into its row. Returns true
+// when a row changed (so the caller re-renders). Create is skipped: a correct
+// new row needs the build-time employee join (labor dist / position) we lack.
+function applyOptimistic(payload, d){
+  const bid = payload.badgeId || (d && d.badgeId);
+  if (!bid) return false;
+  const b = DATA.badges.find(x => x[0] === bid);
+  if (!b) return false;
+  if (payload.action === "renew"){
+    b[6] = payload.newExpiration || b[6];
+    if (payload.newBadgeNumber) b[4] = payload.newBadgeNumber;
+    if ("aso" in payload) b[21] = payload.aso;
+    b[7] = liveBadgeStatus(b[6], b[5], b[4]);
+  } else if (payload.action === "update"){
+    if ("badgeType" in payload) b[5] = payload.badgeType;
+    if ("badgeNumber" in payload) b[4] = payload.badgeNumber;
+    if ("expiration" in payload) b[6] = payload.expiration;
+    if ("aso" in payload) b[21] = payload.aso;
+    if ("escortPrivileges" in payload) b[13] = normYN(payload.escortPrivileges);
+    if ("cbpAccess" in payload) b[14] = normYN(payload.cbpAccess);
+    if ("aoaDrivingPrivileges" in payload) b[15] = normYN(payload.aoaDrivingPrivileges);
+    if ("toolAccess" in payload) b[19] = normYN(payload.toolAccess);
+    if ("additionalAccess" in payload) b[16] = payload.additionalAccess;
+    if ("customsNumber" in payload) b[20] = payload.customsNumber;
+    b[7] = liveBadgeStatus(b[6], b[5], b[4]);
+  } else if (payload.action === "deactivate"){
+    b[7] = "Deactivated";
+    if ("returned" in payload) b[8] = payload.returned;
+    if ("reason" in payload) b[12] = payload.reason;
+    if ("receivedBy" in payload) b[17] = payload.receivedBy;
+    if ("deactivatedDate" in payload) b[18] = payload.deactivatedDate;
+  } else {
+    return false;
+  }
+  return true;
+}
+
 function submitAction(payload){
   if (!BADGEAUTH) { showPreview(payload); return; }
   const btn = $("#f-save");
@@ -1598,11 +1658,18 @@ function submitAction(payload){
   }).then(async r => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { fail(d.error || `Save failed (${r.status}).`); return; }
+    // reflect the accepted change right away, then let pollSoon() reconcile
+    // with the authoritative rebuild when it lands
+    const reflected = applyOptimistic(payload, d);
+    if (reflected) renderBadges();
     modal.querySelector(".mbody").innerHTML = `
       <div class="kv2" style="background:#e3f4ea;border-color:#bfe3cd">
         <b>Saved.</b> ${esc(d.badgeId || "")} written to Badges.csv.
-        A rebuild was just requested &mdash; this page will pick up the
-        change by itself in a few minutes, no reload needed.</div>
+        ${reflected
+          ? "The tracker already reflects this change; a rebuild was requested "
+            + "and will confirm it in a few minutes, no reload needed."
+          : "A rebuild was just requested &mdash; this page will pick up the "
+            + "change by itself in a few minutes, no reload needed."}</div>
       <div class="btnrow"><button class="btn ghost" id="f-close">Close</button></div>`;
     $("#f-close").onclick = closeModal;
     pollSoon();
